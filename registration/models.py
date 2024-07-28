@@ -16,7 +16,7 @@ class SavingsGoal(models.Model):
     
 # Model to represent a contribution to a savings goal
 class Contribution(models.Model):
-    savings_goal = models.ForeignKey(SavingsGoal, on_delete=models.CASCADE)
+    savings_goal = models.ForeignKey(SavingsGoal, related_name='contributions', on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     date = models.DateTimeField(auto_now_add=True)
 
