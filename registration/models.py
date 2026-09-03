@@ -1,4 +1,6 @@
 from django.db import models
+from django.db.models import Sum, Case, When, F
+from django.core.validators import MinValueValidator
 
 # My models/database are here.
 
@@ -25,12 +27,33 @@ class SavingsGoal(models.Model):
 #just a string representation:
     def __str__(self):
         return self.name
-    
-# Model to represent a contribution to a savings goal
+
+    def get_total_contributed(self):
+        """Net amount saved towards this goal: deposits minus withdrawals."""
+        result = self.contributions.aggregate(
+            total=Sum(
+                Case(
+                    When(transaction_type=Contribution.WITHDRAWAL, then=-F('amount')),
+                    default=F('amount'),
+                    output_field=models.DecimalField(max_digits=10, decimal_places=2),
+                )
+            )
+        )['total']
+        return result or 0
+
+# Model to represent a contribution to (or withdrawal from) a savings goal
 class Contribution(models.Model):
+    DEPOSIT = 'deposit'
+    WITHDRAWAL = 'withdrawal'
+    TRANSACTION_TYPE_CHOICES = [
+        (DEPOSIT, 'Deposit'),
+        (WITHDRAWAL, 'Withdrawal'),
+    ]
+
     savings_goal = models.ForeignKey(SavingsGoal, related_name='contributions', on_delete=models.CASCADE)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
+    transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPE_CHOICES, default=DEPOSIT)
     date = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.amount} to {self.savings_goal.goal_name} on {self.date}"
+        return f"{self.get_transaction_type_display()} of {self.amount} for {self.savings_goal.name} on {self.date}"

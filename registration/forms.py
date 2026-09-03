@@ -19,11 +19,11 @@ class SavingsGoalForm(forms.ModelForm):
             'target_date': forms.DateInput(attrs={'type': 'date'}),
         }
 
-# Form for making a contribution to a savings goal
+# Form for making a contribution to, or withdrawal from, a savings goal
 class ContributionForm(forms.ModelForm):
     class Meta:
         model = Contribution
-        fields = ['savings_goal', 'amount']
+        fields = ['savings_goal', 'transaction_type', 'amount']
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
@@ -31,3 +31,17 @@ class ContributionForm(forms.ModelForm):
         if user:
             # Limit the savings goal choices to those belonging to the current user
             self.fields['savings_goal'].queryset = SavingsGoal.objects.filter(user=user)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        goal = cleaned_data.get('savings_goal')
+        amount = cleaned_data.get('amount')
+        transaction_type = cleaned_data.get('transaction_type')
+
+        if goal and amount and transaction_type == Contribution.WITHDRAWAL:
+            saved_so_far = goal.get_total_contributed()
+            if amount > saved_so_far:
+                raise forms.ValidationError(
+                    f"You can't withdraw {amount} OMR — only {saved_so_far} OMR is saved towards '{goal.name}'."
+                )
+        return cleaned_data
