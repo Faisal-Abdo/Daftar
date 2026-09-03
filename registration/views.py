@@ -7,8 +7,6 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout 
 from .models import SavingsGoal, Contribution
 from .forms import SavingsGoalForm, ContributionForm
-from django.db import models
-from django.db.models import Sum
 from datetime import date
 
 # Create your views here.
@@ -99,7 +97,7 @@ def contribute(request):
 def goal_details(request, goal_id):
     goal = get_object_or_404(SavingsGoal, pk=goal_id)
     contributions = Contribution.objects.filter(savings_goal=goal).order_by('-date')
-    total_contributed = contributions.aggregate(total=models.Sum('amount'))['total'] or 0
+    total_contributed = goal.get_total_contributed()
     return render(request, 'goal_details.html', {'goal': goal, 'contributions': contributions, 'total_contributed': total_contributed})
 
 def progress(request):
@@ -109,8 +107,8 @@ def progress(request):
     today = date.today()
 
     for goal in goals:
-        # Here is Calculating the total contributions made towards the goal
-        total_contributed = goal.contributions.aggregate(total=Sum('amount'))['total'] or 0
+        # Here is Calculating the total contributions made towards the goal (deposits minus withdrawals)
+        total_contributed = goal.get_total_contributed()
         # Calculates the remaining amount needed to reach the goal
         remaining_amount = goal.target_amount - total_contributed
         # Calculates the progress percentage
