@@ -1,48 +1,55 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Contribute to Savings Goals</title>
-    <style>
-        .form-container {
-            max-width: 600px;
-            margin: auto;
-        }
-        .goal-list, .contribution-list {
-            margin-top: 20px;
-        }
-        .goal-item {
-            margin-bottom: 10px;
-        }
-    </style>
-</head>
-<body>
-    <div class="form-container">
-        <h1>Contribute to Savings Goals</h1>
-        <!-- Form for making contributions -->
-        <form method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Contribute</button>
-        </form>
-        <div class="goal-list">
-            <h2>Your Goals</h2>
-            <ul>
-                {% for goal in goals %}
-                <li class="goal-item">
-                    <strong>{{ goal.goal_name }}</strong> - {{ goal.target_amount }} - {{ goal.target_date }}
+{% extends 'base.html' %}
+
+{% block title %}Contribute · Savings Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Contribute to Savings Goals</h1>
+    <p>Log a new contribution towards one of your goals.</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn">Contribute</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Your Goals</h2>
+    {% if goals %}
+        <ul class="goals-grid">
+            {% for goal in goals %}
+            <li class="goal-card">
+                <div>
+                    <div class="goal-name">{{ goal.name }}</div>
+                    <div class="goal-meta">Target: ${{ goal.target_amount }} by {{ goal.target_date }}</div>
+                </div>
+                <div class="goal-actions">
                     <a href="{% url 'goal_details' goal.id %}">Details</a>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        <div class="contribution-list">
-            <h2>Recent Contributions</h2>
-            <ul>
-                {% for contribution in contributions %}
-                <li>{{ contribution.date }} - {{ contribution.amount }} to {{ contribution.savings_goal.name }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-</body>
-</html>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="empty-state">You haven't created any savings goals yet.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="card-title">Recent Contributions</h2>
+    {% if contributions %}
+        <ul class="contrib-list">
+            {% for contribution in contributions %}
+            <li>
+                <span>{{ contribution.date }} — {{ contribution.savings_goal.name }}</span>
+                <span class="amount">${{ contribution.amount }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="empty-state">No contributions yet.</div>
+    {% endif %}
+</div>
+{% endblock %}
