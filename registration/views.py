@@ -20,7 +20,7 @@ def register(request):
         form = CreateUserForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Account created successefully')
+            messages.success(request, 'Account created successfully')
             return redirect('login')
     context = {'form': form}
     return render(request, 'authentication/register.html', context)
