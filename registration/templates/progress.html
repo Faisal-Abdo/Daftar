@@ -16,9 +16,9 @@
             <div class="progress-fill" style="width: {{ data.progress_percentage|floatformat:0 }}%;"></div>
         </div>
         <div class="stat-row">
-            <div>Target<br><strong>${{ data.goal.target_amount }}</strong></div>
-            <div>Saved<br><strong>${{ data.total_contributed }}</strong></div>
-            <div>Remaining<br><strong>${{ data.remaining_amount }}</strong></div>
+            <div>Target<br><strong>OMR {{ data.goal.target_amount }}</strong></div>
+            <div>Saved<br><strong>OMR {{ data.total_contributed }}</strong></div>
+            <div>Remaining<br><strong>OMR {{ data.remaining_amount }}</strong></div>
             <div>Progress<br><strong>{{ data.progress_percentage|floatformat:1 }}%</strong></div>
         </div>
     </div>

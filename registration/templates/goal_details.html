@@ -5,12 +5,12 @@
 {% block content %}
 <div class="page-header">
     <h1>{{ goal.name }}</h1>
-    <p>Target: ${{ goal.target_amount }} by {{ goal.target_date }}</p>
+    <p>Target: OMR {{ goal.target_amount }} by {{ goal.target_date }}</p>
 </div>
 
 <div class="card">
     <div class="stat-row">
-        <div>Total contributed<br><strong>${{ total_contributed }}</strong></div>
+        <div>Total contributed<br><strong>OMR {{ total_contributed }}</strong></div>
     </div>
 </div>
 
@@ -21,7 +21,7 @@
             {% for contribution in contributions %}
             <li>
                 <span>{{ contribution.date }}</span>
-                <span class="amount">${{ contribution.amount }}</span>
+                <span class="amount">OMR {{ contribution.amount }}</span>
             </li>
             {% endfor %}
         </ul>

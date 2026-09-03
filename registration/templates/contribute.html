@@ -24,7 +24,7 @@
             <li class="goal-card">
                 <div>
                     <div class="goal-name">{{ goal.name }}</div>
-                    <div class="goal-meta">Target: ${{ goal.target_amount }} by {{ goal.target_date }}</div>
+                    <div class="goal-meta">Target: OMR {{ goal.target_amount }} by {{ goal.target_date }}</div>
                 </div>
                 <div class="goal-actions">
                     <a href="{% url 'goal_details' goal.id %}">Details</a>
@@ -44,7 +44,7 @@
             {% for contribution in contributions %}
             <li>
                 <span>{{ contribution.date }} — {{ contribution.savings_goal.name }}</span>
-                <span class="amount">${{ contribution.amount }}</span>
+                <span class="amount">OMR {{ contribution.amount }}</span>
             </li>
             {% endfor %}
         </ul>
