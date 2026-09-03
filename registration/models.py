@@ -5,8 +5,20 @@ from django.db import models
 from django.contrib.auth.models import User
 
 class SavingsGoal(models.Model):
+    CATEGORY_CHOICES = [
+        ('travel', 'Travel'),
+        ('emergency_fund', 'Emergency Fund'),
+        ('electronics', 'Electronics'),
+        ('education', 'Education'),
+        ('home', 'Home'),
+        ('vehicle', 'Vehicle'),
+        ('health', 'Health'),
+        ('other', 'Other'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='savings_goals')
     name = models.CharField(max_length=50)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
     target_amount = models.DecimalField(max_digits=10, decimal_places=2)
     target_date = models.DateField()
 

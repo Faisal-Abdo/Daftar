@@ -14,7 +14,7 @@ class CreateUserForm(UserCreationForm):
 class SavingsGoalForm(forms.ModelForm):
     class Meta:
         model = SavingsGoal
-        fields = ['name', 'target_amount', 'target_date']
+        fields = ['name', 'category', 'target_amount', 'target_date']
         widgets = {
             'target_date': forms.DateInput(attrs={'type': 'date'}),
         }
