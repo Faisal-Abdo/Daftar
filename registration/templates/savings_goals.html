@@ -31,8 +31,8 @@
                     <div class="goal-select">
                         <input type="checkbox" name="goals_to_delete" value="{{ goal.id }}">
                         <div>
-                            <div class="goal-name">{{ goal.name }}</div>
-                            <div class="goal-meta">Target: OMR {{ goal.target_amount }} by {{ goal.target_date }}</div>
+                            <div class="goal-name">{{ goal.name }} <span class="badge">{{ goal.get_category_display }}</span></div>
+                            <div class="goal-meta">Target: {{ goal.target_amount }} OMR by {{ goal.target_date }}</div>
                         </div>
                     </div>
                     <div class="goal-actions">
