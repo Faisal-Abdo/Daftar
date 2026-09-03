@@ -10,23 +10,28 @@
 
 <div class="card">
     <div class="stat-row">
-        <div>Total contributed<br><strong>{{ total_contributed }} OMR</strong></div>
+        <div>Net saved<br><strong>{{ total_contributed }} OMR</strong></div>
     </div>
 </div>
 
 <div class="card">
-    <h2 class="card-title">Contributions</h2>
+    <h2 class="card-title">Transaction History</h2>
     {% if contributions %}
         <ul class="contrib-list">
             {% for contribution in contributions %}
             <li>
-                <span>{{ contribution.date }}</span>
-                <span class="amount">{{ contribution.amount }} OMR</span>
+                <span>
+                    {{ contribution.date }}
+                    <span class="badge {% if contribution.transaction_type == 'withdrawal' %}badge-danger{% endif %}">{{ contribution.get_transaction_type_display }}</span>
+                </span>
+                <span class="amount {% if contribution.transaction_type == 'withdrawal' %}amount-withdrawal{% endif %}">
+                    {% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount }} OMR
+                </span>
             </li>
             {% endfor %}
         </ul>
     {% else %}
-        <div class="empty-state">No contributions yet.</div>
+        <div class="empty-state">No transactions yet.</div>
     {% endif %}
 </div>
 

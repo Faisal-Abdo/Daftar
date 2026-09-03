@@ -8,11 +8,16 @@
     <p>Log a new contribution towards one of your goals.</p>
 </div>
 
+<div class="note">
+    💡 Had a tight month and had to dip into a goal? Choose <strong>Withdrawal</strong> instead of Deposit —
+    it's subtracted from what you've saved, so your progress and remaining amount stay accurate.
+</div>
+
 <div class="card">
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
-        <button type="submit" class="btn">Contribute</button>
+        <button type="submit" class="btn">Save Transaction</button>
     </form>
 </div>
 
@@ -43,8 +48,13 @@
         <ul class="contrib-list">
             {% for contribution in contributions %}
             <li>
-                <span>{{ contribution.date }} — {{ contribution.savings_goal.name }}</span>
-                <span class="amount">{{ contribution.amount }} OMR</span>
+                <span>
+                    {{ contribution.date }} — {{ contribution.savings_goal.name }}
+                    <span class="badge {% if contribution.transaction_type == 'withdrawal' %}badge-danger{% endif %}">{{ contribution.get_transaction_type_display }}</span>
+                </span>
+                <span class="amount {% if contribution.transaction_type == 'withdrawal' %}amount-withdrawal{% endif %}">
+                    {% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount }} OMR
+                </span>
             </li>
             {% endfor %}
         </ul>
