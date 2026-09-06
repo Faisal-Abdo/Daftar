@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.forms import ModelForm
 
-from .models import SavingsGoal, Contribution
+from .models import SavingsGoal, Contribution, WishlistItem
 
 class CreateUserForm(UserCreationForm):
     class Meta:
@@ -45,3 +45,13 @@ class ContributionForm(forms.ModelForm):
                     f"You can't withdraw {amount} OMR — only {saved_so_far} OMR is saved towards '{goal.name}'."
                 )
         return cleaned_data
+
+
+class WishlistItemForm(forms.ModelForm):
+    class Meta:
+        model = WishlistItem
+        fields = ['name', 'estimated_cost', 'priority', 'link', 'notes']
+        widgets = {
+            'notes': forms.Textarea(attrs={'rows': 3}),
+            'link': forms.URLInput(attrs={'placeholder': 'https://...'}),
+        }

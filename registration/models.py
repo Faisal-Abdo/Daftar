@@ -57,3 +57,31 @@ class Contribution(models.Model):
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} of {self.amount} for {self.savings_goal.name} on {self.date}"
+
+
+# Model to represent an item the user wishes to buy/save for, before it becomes a formal savings goal
+class WishlistItem(models.Model):
+    PRIORITY_LOW = 'low'
+    PRIORITY_MEDIUM = 'medium'
+    PRIORITY_HIGH = 'high'
+    PRIORITY_CHOICES = [
+        (PRIORITY_LOW, 'Low'),
+        (PRIORITY_MEDIUM, 'Medium'),
+        (PRIORITY_HIGH, 'High'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='wishlist_items')
+    name = models.CharField(max_length=100)
+    estimated_cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES, default=PRIORITY_MEDIUM)
+    link = models.URLField(blank=True)
+    notes = models.TextField(blank=True)
+    is_achieved = models.BooleanField(default=False)
+    linked_goal = models.ForeignKey(SavingsGoal, on_delete=models.SET_NULL, null=True, blank=True, related_name='wishlist_items')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['is_achieved', '-created_at']
+
+    def __str__(self):
+        return self.name

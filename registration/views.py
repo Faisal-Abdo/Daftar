@@ -5,9 +5,9 @@ from django.contrib.auth.forms import UserCreationForm
 from .forms import CreateUserForm
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout 
-from .models import SavingsGoal, Contribution
-from .forms import SavingsGoalForm, ContributionForm
-from datetime import date
+from .models import SavingsGoal, Contribution, WishlistItem
+from .forms import SavingsGoalForm, ContributionForm, WishlistItemForm
+from datetime import date, timedelta
 
 # Create your views here.
 def home(request):
@@ -124,5 +124,65 @@ def progress(request):
             'progress_percentage': progress_percentage,
             'days_left': days_left,
         })
-       
+
     return render(request, 'progress.html', {'progress_data': progress_data})
+
+# View for creating/editing wishlist items and listing the user's wishlist
+def manage_wishlist(request, item_id=None):
+    if item_id:
+        item = get_object_or_404(WishlistItem, pk=item_id, user=request.user)
+    else:
+        item = None
+
+    if request.method == 'POST':
+        form = WishlistItemForm(request.POST, instance=item)
+        if 'delete' in request.POST:
+            if item:
+                item.delete()
+            return redirect('manage_wishlist')
+
+        if form.is_valid():
+            wishlist_item = form.save(commit=False)
+            if item is None:
+                wishlist_item.user = request.user
+            wishlist_item.save()
+            return redirect('manage_wishlist')
+    else:
+        form = WishlistItemForm(instance=item)
+
+    priority_order = {WishlistItem.PRIORITY_HIGH: 0, WishlistItem.PRIORITY_MEDIUM: 1, WishlistItem.PRIORITY_LOW: 2}
+    items = sorted(
+        WishlistItem.objects.filter(user=request.user),
+        key=lambda i: (i.is_achieved, priority_order.get(i.priority, 1)),
+    )
+
+    return render(request, 'wishlist.html', {'form': form, 'items': items})
+
+def delete_wishlist_items(request):
+    if request.method == 'POST':
+        items_to_delete = request.POST.getlist('items_to_delete')
+        WishlistItem.objects.filter(id__in=items_to_delete, user=request.user).delete()
+    return redirect('manage_wishlist')
+
+def toggle_wishlist_achieved(request, item_id):
+    if request.method == 'POST':
+        item = get_object_or_404(WishlistItem, pk=item_id, user=request.user)
+        item.is_achieved = not item.is_achieved
+        item.save()
+    return redirect('manage_wishlist')
+
+# Converts a wishlist item into a real savings goal so the user can start tracking contributions
+def start_saving_for_wishlist_item(request, item_id):
+    if request.method == 'POST':
+        item = get_object_or_404(WishlistItem, pk=item_id, user=request.user)
+        if not item.linked_goal:
+            goal = SavingsGoal.objects.create(
+                user=request.user,
+                name=item.name,
+                category='other',
+                target_amount=item.estimated_cost or 0,
+                target_date=date.today() + timedelta(days=90),
+            )
+            item.linked_goal = goal
+            item.save()
+    return redirect('manage_wishlist')

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Wishlist · Savings Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if form.instance.pk %}Edit Wishlist Item{% else %}Add to Wishlist{% endif %}</h1>
+    <p>Keep track of things you want, then turn one into a savings goal when you're ready.</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% if form.instance.pk %}
+            <button type="submit" class="btn">Update</button>
+        {% else %}
+            <button type="submit" class="btn">Add Item</button>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Your Wishlist</h2>
+    <form method="post" action="{% url 'delete_wishlist_items' %}">
+        {% csrf_token %}
+        {% if items %}
+            <ul class="goals-grid">
+                {% for item in items %}
+                <li class="goal-card{% if item.is_achieved %} wishlist-achieved{% endif %}">
+                    <div class="goal-select">
+                        <input type="checkbox" name="items_to_delete" value="{{ item.id }}">
+                        <div>
+                            <div class="goal-name">
+                                {{ item.name }}
+                                <span class="badge badge-priority-{{ item.priority }}">{{ item.get_priority_display }} priority</span>
+                                {% if item.is_achieved %}<span class="badge">Achieved</span>{% endif %}
+                            </div>
+                            <div class="goal-meta">
+                                {% if item.estimated_cost %}Est. {{ item.estimated_cost }} OMR{% else %}No estimated cost{% endif %}
+                                {% if item.link %} · <a href="{{ item.link }}" target="_blank" rel="noopener">View item</a>{% endif %}
+                            </div>
+                            {% if item.notes %}<div class="goal-meta">{{ item.notes }}</div>{% endif %}
+                            {% if item.linked_goal %}
+                                <div class="goal-meta">Saving in progress: <a href="{% url 'goal_details' item.linked_goal.id %}">{{ item.linked_goal.name }}</a></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="goal-actions">
+                        <a href="{% url 'manage_wishlist' item.id %}">Edit</a>
+                        <form method="post" action="{% url 'toggle_wishlist_achieved' item.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-toggle{% if item.is_achieved %} is-achieved{% endif %}">{% if item.is_achieved %}Mark Unachieved{% else %}Mark Achieved{% endif %}</button>
+                        </form>
+                        {% if not item.linked_goal %}
+                        <form method="post" action="{% url 'start_saving_for_wishlist_item' item.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-start-saving">Start Saving</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            <div style="margin-top:16px;">
+                <input type="submit" value="Delete Selected Items" class="btn btn-danger">
+            </div>
+        {% else %}
+            <div class="empty-state">Your wishlist is empty. Add something you're saving up for!</div>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}
