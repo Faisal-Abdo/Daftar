@@ -15,6 +15,30 @@
 </div>
 
 <div class="card">
+    <h2 class="card-title">Contribution Chart</h2>
+    {% if chart %}
+        {% if chart.has_deposits and chart.has_withdrawals %}
+        <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot legend-dot-deposit"></span>Deposit</span>
+            <span class="legend-item"><span class="legend-dot legend-dot-withdrawal"></span>Withdrawal</span>
+        </div>
+        {% endif %}
+        <svg class="contrib-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" preserveAspectRatio="none" role="img" aria-label="Contribution history for {{ goal.name }}">
+            <line x1="0" y1="{{ chart.baseline_y }}" x2="{{ chart.width }}" y2="{{ chart.baseline_y }}" class="chart-baseline"></line>
+            {% for bar in chart.bars %}
+            <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="3"
+                  class="chart-bar{% if bar.is_withdrawal %} chart-bar-withdrawal{% endif %}">
+                <title>{{ bar.tooltip }}</title>
+            </rect>
+            {% endfor %}
+            <text x="{{ chart.last_label_x }}" y="{{ chart.last_label_y }}" class="chart-label" text-anchor="{{ chart.last_label_anchor }}">{{ chart.last_label }}</text>
+        </svg>
+    {% else %}
+        <div class="empty-state">No contributions yet — add one to see the chart.</div>
+    {% endif %}
+</div>
+
+<div class="card">
     <h2 class="card-title">Transaction History</h2>
     {% if contributions %}
         <ul class="contrib-list">

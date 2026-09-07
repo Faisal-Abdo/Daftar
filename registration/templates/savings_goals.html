@@ -22,6 +22,31 @@
 
 <div class="card">
     <h2 class="card-title">Your Goals</h2>
+    <form method="get" class="filter-bar">
+        <div>
+            <label for="filter-category">Category</label>
+            <select id="filter-category" name="category" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                {% for value, label in category_choices %}
+                <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="filter-sort">Sort by</label>
+            <select id="filter-sort" name="sort" onchange="this.form.submit()">
+                <option value="" {% if not sort_by %}selected{% endif %}>Default</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
+                <option value="target_date" {% if sort_by == 'target_date' %}selected{% endif %}>Target date (soonest)</option>
+                <option value="progress_desc" {% if sort_by == 'progress_desc' %}selected{% endif %}>Progress (highest first)</option>
+                <option value="progress_asc" {% if sort_by == 'progress_asc' %}selected{% endif %}>Progress (lowest first)</option>
+            </select>
+        </div>
+        <noscript><button type="submit" class="btn btn-secondary">Apply</button></noscript>
+        {% if selected_category or sort_by %}
+        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Clear filters</a>
+        {% endif %}
+    </form>
     <form method="post" action="{% url 'delete_goals' %}">
         {% csrf_token %}
         {% if goals %}
@@ -32,7 +57,7 @@
                         <input type="checkbox" name="goals_to_delete" value="{{ goal.id }}">
                         <div>
                             <div class="goal-name">{{ goal.name }} <span class="badge">{{ goal.get_category_display }}</span></div>
-                            <div class="goal-meta">Target: {{ goal.target_amount }} OMR by {{ goal.target_date }}</div>
+                            <div class="goal-meta">Target: {{ goal.target_amount }} OMR by {{ goal.target_date }} · {{ goal.progress_percentage|floatformat:0 }}% funded</div>
                         </div>
                     </div>
                     <div class="goal-actions">
@@ -46,7 +71,11 @@
                 <input type="submit" value="Delete Selected Goals" class="btn btn-danger">
             </div>
         {% else %}
-            <div class="empty-state">You haven't created any savings goals yet.</div>
+            {% if selected_category %}
+                <div class="empty-state">No goals match this filter.</div>
+            {% else %}
+                <div class="empty-state">You haven't created any savings goals yet.</div>
+            {% endif %}
         {% endif %}
     </form>
 </div>

@@ -22,6 +22,30 @@
 
 <div class="card">
     <h2 class="card-title">Your Wishlist</h2>
+    <form method="get" class="filter-bar">
+        <div>
+            <label for="filter-priority">Priority</label>
+            <select id="filter-priority" name="priority" onchange="this.form.submit()">
+                <option value="">All priorities</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if value == selected_priority %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="filter-sort">Sort by</label>
+            <select id="filter-sort" name="sort" onchange="this.form.submit()">
+                <option value="" {% if not sort_by %}selected{% endif %}>Priority (default)</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
+                <option value="cost_desc" {% if sort_by == 'cost_desc' %}selected{% endif %}>Cost (highest first)</option>
+                <option value="cost_asc" {% if sort_by == 'cost_asc' %}selected{% endif %}>Cost (lowest first)</option>
+            </select>
+        </div>
+        <noscript><button type="submit" class="btn btn-secondary">Apply</button></noscript>
+        {% if selected_priority or sort_by %}
+        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Clear filters</a>
+        {% endif %}
+    </form>
     <form method="post" action="{% url 'delete_wishlist_items' %}">
         {% csrf_token %}
         {% if items %}
@@ -53,10 +77,7 @@
                             <button type="submit" class="btn-toggle{% if item.is_achieved %} is-achieved{% endif %}">{% if item.is_achieved %}Mark Unachieved{% else %}Mark Achieved{% endif %}</button>
                         </form>
                         {% if not item.linked_goal %}
-                        <form method="post" action="{% url 'start_saving_for_wishlist_item' item.id %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn-start-saving">Start Saving</button>
-                        </form>
+                        <a href="{% url 'start_saving_for_wishlist_item' item.id %}" class="btn-start-saving">Start Saving</a>
                         {% endif %}
                     </div>
                 </li>
@@ -66,7 +87,11 @@
                 <input type="submit" value="Delete Selected Items" class="btn btn-danger">
             </div>
         {% else %}
-            <div class="empty-state">Your wishlist is empty. Add something you're saving up for!</div>
+            {% if selected_priority %}
+                <div class="empty-state">No wishlist items match this filter.</div>
+            {% else %}
+                <div class="empty-state">Your wishlist is empty. Add something you're saving up for!</div>
+            {% endif %}
         {% endif %}
     </form>
 </div>

@@ -13,8 +13,14 @@
     <div class="card">
         <h2 class="card-title">{{ data.goal.name }} <span class="badge">{{ data.goal.get_category_display }}</span></h2>
         <div class="progress-track">
-            <div class="progress-fill" style="width: {{ data.progress_percentage|floatformat:0 }}%;"></div>
+            <div class="progress-fill{% if data.milestone.percent == 100 %} progress-fill-complete{% endif %}" style="width: {{ data.progress_percentage|floatformat:0 }}%;"></div>
         </div>
+        {% if data.milestone %}
+        <div class="milestone-banner milestone-{{ data.milestone.percent }}">
+            <span class="milestone-emoji">{{ data.milestone.emoji }}</span>
+            <span>{{ data.milestone.message }}</span>
+        </div>
+        {% endif %}
         <div class="stat-row">
             <div>Target<br><strong>{{ data.goal.target_amount }} OMR</strong></div>
             <div>Saved<br><strong>{{ data.total_contributed }} OMR</strong></div>

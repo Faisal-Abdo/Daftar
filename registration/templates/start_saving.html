@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Start Saving · {{ item.name }} · Savings Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Start Saving for "{{ item.name }}"</h1>
+    <p>Enter how much you can put away each month and we'll suggest a target date — every field here is yours to adjust before you commit.</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn">Create Savings Goal</button>
+        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+<script>
+(function () {
+    var monthly = document.getElementById('id_monthly_amount');
+    var targetAmount = document.getElementById('id_target_amount');
+    var targetDate = document.getElementById('id_target_date');
+    if (!monthly || !targetAmount || !targetDate) return;
+
+    var dateEditedByUser = false;
+    targetDate.addEventListener('input', function () { dateEditedByUser = true; });
+
+    function suggestDate() {
+        if (dateEditedByUser) return;
+        var amount = parseFloat(targetAmount.value);
+        var perMonth = parseFloat(monthly.value);
+        if (!amount || !perMonth || perMonth <= 0) return;
+
+        var months = Math.ceil(amount / perMonth);
+        var suggested = new Date();
+        suggested.setMonth(suggested.getMonth() + months);
+        targetDate.value = suggested.toISOString().split('T')[0];
+    }
+
+    monthly.addEventListener('input', suggestDate);
+    targetAmount.addEventListener('input', suggestDate);
+})();
+</script>
+{% endblock %}

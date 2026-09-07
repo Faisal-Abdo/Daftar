@@ -55,3 +55,18 @@ class WishlistItemForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'rows': 3}),
             'link': forms.URLInput(attrs={'placeholder': 'https://...'}),
         }
+
+
+# Form for turning a wishlist item into a savings goal. `monthly_amount` isn't
+# saved anywhere — it only drives the live target-date suggestion in the template;
+# the user can override target_date (or any other field) before submitting.
+class StartSavingForm(forms.Form):
+    name = forms.CharField(max_length=50)
+    category = forms.ChoiceField(choices=SavingsGoal.CATEGORY_CHOICES)
+    target_amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=0.01)
+    monthly_amount = forms.DecimalField(
+        max_digits=10, decimal_places=2, required=False, min_value=0.01,
+        label='How much can you save per month? (optional)',
+        help_text="We'll suggest a target date based on this — feel free to change the date yourself.",
+    )
+    target_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}))

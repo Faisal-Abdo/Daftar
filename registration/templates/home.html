@@ -3,11 +3,114 @@
 {% block title %}Home · Savings Tracker{% endblock %}
 
 {% block content %}
-<div class="card" style="text-align:center;">
-    <h1 style="margin-top:0;">Welcome to your Savings Tracker</h1>
-    <p style="color:var(--text-muted); max-width:480px; margin:0 auto 24px;">
-        Set goals, log contributions, and watch your progress grow — all in one place.
-    </p>
-    <a href="{% url 'manage_savings_goal' %}" class="btn">Create Savings Goal</a>
-</div>
+{% if not has_goals %}
+    <div class="card" style="text-align:center;">
+        <h1 style="margin-top:0;">Welcome to your Savings Tracker</h1>
+        <p style="color:var(--text-muted); max-width:480px; margin:0 auto 24px;">
+            Set goals, log contributions, and watch your progress grow — all in one place.
+        </p>
+        <a href="{% url 'manage_savings_goal' %}" class="btn">Create Savings Goal</a>
+    </div>
+{% else %}
+    <div class="page-header">
+        <h1>Dashboard</h1>
+        <p>Your savings, at a glance.</p>
+    </div>
+
+    <div class="dashboard-row">
+        <div class="card">
+            <div class="dashboard-label">Total saved</div>
+            <div class="stat-hero" id="total-saved-stat" data-target="{{ total_saved }}">0.00 OMR</div>
+            <div class="dashboard-sub">across {{ goal_count }} goal{{ goal_count|pluralize }} · target {{ total_target|floatformat:2 }} OMR</div>
+        </div>
+
+        <div class="card dashboard-ring-card">
+            <div class="dashboard-label">Overall progress</div>
+            <svg class="progress-ring" viewBox="0 0 120 120">
+                <circle class="progress-ring-track" cx="60" cy="60" r="{{ ring_radius }}"></circle>
+                <circle class="progress-ring-fill" id="progress-ring-fill" cx="60" cy="60" r="{{ ring_radius }}"
+                        stroke-dasharray="{{ ring_circumference }}" stroke-dashoffset="{{ ring_circumference }}"
+                        data-final-offset="{{ ring_dashoffset }}"></circle>
+                <text x="60" y="66" text-anchor="middle" class="progress-ring-label">{{ overall_percentage|floatformat:0 }}%</text>
+            </svg>
+        </div>
+
+        <div class="card">
+            <div class="dashboard-label">Nearest target date</div>
+            {% if upcoming_goal %}
+                <div class="stat-hero stat-hero-sm">{{ upcoming_goal.goal.name }}</div>
+                <div class="dashboard-sub">{{ upcoming_goal.goal.target_date }}</div>
+                {% if upcoming_goal.days_left >= 0 %}
+                    <div class="dashboard-sub"><strong>{{ upcoming_goal.days_left }}</strong> days left</div>
+                {% else %}
+                    <div class="dashboard-sub" style="color:var(--danger-dark);">Overdue by <strong>{{ upcoming_goal.days_left|cut:"-" }}</strong> days</div>
+                {% endif %}
+            {% else %}
+                <div class="stat-hero stat-hero-sm">🎉 All funded</div>
+                <div class="dashboard-sub">Every goal has hit its target.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">Progress by Goal</h2>
+        {% for gp in goal_progress %}
+        <div class="mini-progress-row">
+            <div class="mini-progress-label">{{ gp.goal.name }}{% if gp.percentage >= 100 %} 🏆{% endif %}</div>
+            <div class="progress-track mini-progress-track">
+                <div class="progress-fill dashboard-animated-fill{% if gp.percentage >= 100 %} progress-fill-complete{% endif %}" data-final-width="{{ gp.percentage|floatformat:0 }}" style="width: 0%;"></div>
+            </div>
+            <div class="mini-progress-pct">{{ gp.percentage|floatformat:0 }}%</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:20px;">
+        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Manage Goals</a>
+        <a href="{% url 'progress' %}" class="btn btn-secondary">Full Progress View</a>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Animate the overall-progress ring filling in from empty.
+        var ring = document.getElementById('progress-ring-fill');
+        if (ring) {
+            var finalOffset = ring.dataset.finalOffset;
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    ring.style.strokeDashoffset = finalOffset;
+                });
+            });
+        }
+
+        // Animate each goal's mini progress bar filling in from empty.
+        document.querySelectorAll('.dashboard-animated-fill').forEach(function (fill) {
+            var finalWidth = fill.dataset.finalWidth;
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    fill.style.width = finalWidth + '%';
+                });
+            });
+        });
+
+        // Count the total-saved figure up from 0 to its real value.
+        var stat = document.getElementById('total-saved-stat');
+        if (stat) {
+            var target = parseFloat(stat.dataset.target);
+            if (!isNaN(target)) {
+                var duration = 800;
+                var start = null;
+                function step(timestamp) {
+                    if (start === null) start = timestamp;
+                    var progress = Math.min((timestamp - start) / duration, 1);
+                    stat.textContent = (target * progress).toFixed(2) + ' OMR';
+                    if (progress < 1) requestAnimationFrame(step);
+                    else stat.textContent = target.toFixed(2) + ' OMR';
+                }
+                requestAnimationFrame(step);
+            }
+        }
+    });
+    </script>
+{% endif %}
 {% endblock %}
