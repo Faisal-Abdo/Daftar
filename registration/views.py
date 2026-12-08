@@ -17,6 +17,7 @@ from .models import SavingsGoal, Contribution, WishlistItem
 from .forms import SavingsGoalForm, ContributionForm, WishlistItemForm, StartSavingForm
 from datetime import date, timedelta
 
+from debts.summary import debt_summary
 from expenses.summary import month_summary
 
 # Create your views here.
@@ -24,9 +25,12 @@ from expenses.summary import month_summary
 def home(request):
     goals = list(SavingsGoal.objects.filter(user=request.user))
     spending = month_summary(request.user, timezone.localdate())
+    owing = debt_summary(request.user)
+    if not (owing['open'] or owing['settled']):
+        owing = None
 
     if not goals:
-        return render(request, 'home.html', {'has_goals': False, 'spending': spending})
+        return render(request, 'home.html', {'has_goals': False, 'spending': spending, 'owing': owing})
 
     today = date.today()
     total_saved = 0
@@ -61,6 +65,7 @@ def home(request):
     return render(request, 'home.html', {
         'has_goals': True,
         'spending': spending,
+        'owing': owing,
         'total_saved': total_saved,
         'total_target': total_target,
         'goal_count': sum(not g.completed_on for g in goals),
@@ -100,6 +105,16 @@ def login_view(request):
 def logoutUser(request):
     logout(request)
     return redirect('login')
+
+def _add_progress(goal):
+    """Everything the goals list shows about how far a goal has come."""
+    goal.saved = goal.get_total_contributed()
+    goal.progress_percentage = goal.percentage_of_target(goal.saved)
+    goal.remaining_amount = goal.remaining(goal.saved)
+    goal.surplus = 0 if goal.completed_on else max(0, goal.saved - goal.target_amount)
+    goal.days_left = (goal.target_date - date.today()).days
+    goal.days_overdue = -goal.days_left
+    goal.milestone = next((label for percent, label in MILESTONES if goal.progress_percentage >= percent), None)
 
 @login_required(login_url='login')
 def manage_savings_goal(request, goal_id=None):
@@ -147,7 +162,7 @@ def manage_savings_goal(request, goal_id=None):
 
     goals = list(goals_qs)
     for g in goals:
-        g.progress_percentage = g.percentage_of_target(g.get_total_contributed())
+        _add_progress(g)
 
     if sort_by in ('progress_desc', 'progress_asc'):
         goals.sort(key=lambda g: g.progress_percentage, reverse=(sort_by == 'progress_desc'))
@@ -367,42 +382,6 @@ MILESTONES = [
     (50, gettext_lazy('Past halfway')),
     (25, gettext_lazy('Past 25%')),
 ]
-
-@login_required(login_url='login')
-def progress(request):
-    # Fetching all savings goals for the logged-in user
-    goals = SavingsGoal.objects.filter(user=request.user)
-    progress_data = []
-    today = date.today()
-
-    for goal in goals:
-        # Here is Calculating the total contributions made towards the goal (deposits minus withdrawals)
-        total_contributed = goal.get_total_contributed()
-        # Calculates the remaining amount needed to reach the goal
-        remaining_amount = goal.remaining(total_contributed)
-        # Calculates the progress percentage
-        progress_percentage = goal.percentage_of_target(total_contributed)
-        # Calculates the number of days left until the target date
-        days_left = (goal.target_date - today).days
-
-        # Picks the highest milestone threshold this goal has reached, if any
-        milestone = next(
-            (label for percent, label in MILESTONES if progress_percentage >= percent),
-            None,
-        )
-
-        # Appendes the goal's progress data to the list
-        progress_data.append({
-            'goal': goal,
-            'total_contributed': total_contributed,
-            'remaining_amount': remaining_amount,
-            'surplus': 0 if goal.completed_on else max(0, total_contributed - goal.target_amount),
-            'progress_percentage': progress_percentage,
-            'days_left': days_left,
-            'milestone': milestone,
-        })
-
-    return render(request, 'progress.html', {'progress_data': progress_data})
 
 # View for creating/editing wishlist items and listing the user's wishlist
 @login_required(login_url='login')

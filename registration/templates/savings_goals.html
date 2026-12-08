@@ -56,9 +56,22 @@
                 <li class="row">
                     <div class="row-main">
                         <label class="check"><input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="{% blocktrans with name=goal.name %}Select {{ name }}{% endblocktrans %}"></label>
-                        <div>
+                        <div class="row-detail">
                             <div class="row-name"><bdi>{{ goal.name }}</bdi><span class="meta">{{ goal.get_category_display }}</span></div>
-                            <div class="meta">{% blocktrans with amount=goal.target_amount|money date=goal.target_date|date:"j M Y" %}{{ amount }} by {{ date }}{% endblocktrans %} · {% if goal.completed_on %}{% trans "Completed" %}{% else %}{% blocktrans with percentage=goal.progress_percentage %}{{ percentage }}% funded{% endblocktrans %}{% endif %}</div>
+                            <div class="meta">{% blocktrans with amount=goal.target_amount|money date=goal.target_date|date:"j M Y" %}{{ amount }} by {{ date }}{% endblocktrans %}{% if goal.milestone and goal.progress_percentage < 100 %} · {{ goal.milestone }}{% endif %}</div>
+                            <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=goal.progress_percentage name=goal.name %}{{ percentage }}% of {{ name }} saved{% endblocktrans %}">
+                                <div class="progress-fill" style="width: {{ goal.progress_percentage }}%;"></div>
+                            </div>
+                            <div class="meta">
+                                <bdi class="num" dir="ltr">{{ goal.progress_percentage }}%</bdi> ·
+                                {% blocktrans with amount=goal.saved|money %}Saved {{ amount }}{% endblocktrans %}
+                                {% if goal.surplus %}· {% blocktrans with amount=goal.surplus|money %}{{ amount }} over target{% endblocktrans %}
+                                {% elif goal.remaining_amount %}· {% blocktrans with amount=goal.remaining_amount|money %}{{ amount }} to go{% endblocktrans %}{% endif %}
+                                · {% if goal.completed_on %}{% trans "Completed" %}
+                                {% elif goal.progress_percentage >= 100 %}{% trans "Funded" %}
+                                {% elif goal.days_left >= 0 %}{% blocktrans count count=goal.days_left %}{{ count }} day left{% plural %}{{ count }} days left{% endblocktrans %}
+                                {% else %}<span class="negative">{% blocktrans count count=goal.days_overdue %}{{ count }} day overdue{% plural %}{{ count }} days overdue{% endblocktrans %}</span>{% endif %}
+                            </div>
                         </div>
                     </div>
                     <div class="row-actions">
@@ -82,7 +95,6 @@
 {% if goals %}
 <div class="page-actions">
     <a href="{% url 'contribute' %}" class="btn btn-secondary">{% trans "Add a transaction" %}</a>
-    <a href="{% url 'progress' %}" class="btn btn-secondary">{% trans "Track progress" %}</a>
 </div>
 {% endif %}
 {% endblock %}

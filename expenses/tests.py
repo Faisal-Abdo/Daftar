@@ -172,8 +172,8 @@ class CompletedGoalTests(ExpenseTestCase):
         self.assertEqual((home['overall_percentage'], home['goal_count']), (10, 1))  # only the open goal
         self.assertEqual(home['upcoming_goal']['goal'], other)
         self.assertEqual(home['also_overdue'], [])
-        row = next(r for r in self.client.get(reverse('progress')).context['progress_data'] if r['goal'] == goal)
-        self.assertEqual((row['progress_percentage'], row['remaining_amount']), (100, 0))
+        row = next(g for g in self.client.get(reverse('manage_savings_goal')).context['goals'] if g == goal)
+        self.assertEqual((row.progress_percentage, row.remaining_amount), (100, 0))
 
         self.toggle(goal)  # reopen
         goal.refresh_from_db()

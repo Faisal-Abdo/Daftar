@@ -26,10 +26,10 @@
             <div class="links" id="nav-links">
                 <a href="{% url 'home' %}"{% if page == 'home' %} aria-current="page"{% endif %}>{% trans "Home" %}</a>
                 <a href="{% url 'expenses' %}"{% if page == 'expenses' or page == 'add_expense' or page == 'edit_expense' or page == 'delete_expense' or page == 'budgets' %} aria-current="page"{% endif %}>{% trans "Expenses" %}</a>
+                <a href="{% url 'debts' %}"{% if page in 'debts add_debt debt_details edit_debt delete_debt add_payment edit_payment delete_payment' %} aria-current="page"{% endif %}>{% trans "Debts" %}</a>
                 <a href="{% url 'manage_savings_goal' %}"{% if page == 'manage_savings_goal' or page == 'goal_details' %} aria-current="page"{% endif %}>{% trans "Goals" %}</a>
                 <a href="{% url 'manage_wishlist' %}"{% if page == 'manage_wishlist' or page == 'start_saving_for_wishlist_item' %} aria-current="page"{% endif %}>{% trans "Wishlist" %}</a>
                 <a href="{% url 'contribute' %}"{% if page == 'contribute' %} aria-current="page"{% endif %}>{% trans "Transactions" %}</a>
-                <a href="{% url 'progress' %}"{% if page == 'progress' %} aria-current="page"{% endif %}>{% trans "Progress" %}</a>
                 <a href="{% url 'logout' %}" class="logout">{% trans "Log out" %}</a>
                 {% include '_language.html' %}
             </div>

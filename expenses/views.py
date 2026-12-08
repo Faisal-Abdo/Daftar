@@ -71,6 +71,9 @@ def add_expense(request):
 @login_required(login_url='login')
 def edit_expense(request, expense_id):
     expense = _owned_expense(request, expense_id)
+    if getattr(expense, 'debt_payment', None):
+        messages.info(request, _('This expense is a debt payment. Change it here.'))
+        return redirect('edit_payment', expense.debt_payment.id)
     # The form writes into a copy, so the page keeps describing the saved record
     form = ExpenseForm(request.POST or None, instance=copy(expense), user=request.user)
     if form.is_valid():
@@ -84,6 +87,9 @@ def edit_expense(request, expense_id):
 @login_required(login_url='login')
 def delete_expense(request, expense_id):
     expense = _owned_expense(request, expense_id)
+    if getattr(expense, 'debt_payment', None):
+        messages.info(request, _('This expense is a debt payment. Change it here.'))
+        return redirect('edit_payment', expense.debt_payment.id)
     withdrawal = expense.withdrawal
     if request.method == 'POST':
         back = _month_url(expense.spent_on)

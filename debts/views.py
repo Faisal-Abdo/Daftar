@@ -1,0 +1,124 @@
+from copy import copy
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import date as format_date, floatformat
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from .forms import DebtForm, PaymentForm
+from .models import Debt, Payment
+from .summary import debt_summary, with_balance
+
+
+def _owned_debt(request, debt_id):
+    return get_object_or_404(Debt, pk=debt_id, user=request.user)
+
+
+def _owned_payment(request, payment_id):
+    return get_object_or_404(Payment, pk=payment_id, debt__user=request.user)
+
+
+@login_required(login_url='login')
+def debt_list(request):
+    return render(request, 'debts/list.html', {'summary': debt_summary(request.user)})
+
+
+@login_required(login_url='login')
+def debt_details(request, debt_id):
+    debt = with_balance(_owned_debt(request, debt_id))
+    return render(request, 'debts/details.html', {'debt': debt, 'payments': debt.payments.select_related('expense')})
+
+
+@login_required(login_url='login')
+def add_debt(request):
+    form = DebtForm(request.POST or None, user=request.user, initial={'borrowed_on': timezone.localdate()})
+    if form.is_valid():
+        debt = form.save()
+        messages.success(request, _('Debt added.'))
+        return redirect('debt_details', debt.id)
+    return render(request, 'debts/debt_form.html', {'form': form})
+
+
+@login_required(login_url='login')
+def edit_debt(request, debt_id):
+    debt = _owned_debt(request, debt_id)
+    # The form writes into a copy, so the page keeps describing the saved record
+    form = DebtForm(request.POST or None, instance=copy(debt), user=request.user)
+    if form.is_valid():
+        form.save()
+        messages.success(request, _('Debt updated.'))
+        return redirect('debt_details', debt.id)
+    return render(request, 'debts/debt_form.html', {'form': form, 'debt': debt})
+
+
+@login_required(login_url='login')
+def delete_debt(request, debt_id):
+    debt = _owned_debt(request, debt_id)
+    if request.method == 'POST':
+        debt.delete()
+        messages.success(request, _('Debt deleted.'))
+        return redirect('debts')
+    return render(request, 'confirm_delete.html', {
+        'heading': _('Delete the debt to %(lender)s?') % {'lender': debt.lender},
+        'consequence': _("Its payment history goes too. Expenses already recorded are kept. This can't be undone"),
+        'items': [(debt.lender, _('%(amount)s OMR left to pay') % {'amount': floatformat(debt.remaining(), '2g')})],
+        'button': _('Delete debt'),
+        'cancel_url': reverse('debt_details', args=[debt.id]),
+    })
+
+
+@login_required(login_url='login')
+def add_payment(request, debt_id):
+    debt = _owned_debt(request, debt_id)
+    form = PaymentForm(request.POST or None, debt=debt, initial={'paid_on': timezone.localdate()})
+    if form.is_valid():
+        payment = form.save()
+        left = debt.remaining()
+        paid = _('%(amount)s OMR paid to %(lender)s.') % {
+            'amount': floatformat(payment.amount, '2g'), 'lender': debt.lender}
+        status = _('Paid off.') if not left else _('%(amount)s OMR left.') % {'amount': floatformat(left, '2g')}
+        messages.success(request, f'{paid} {status}')
+        return redirect('debt_details', debt.id)
+    return render(request, 'debts/payment_form.html', {'form': form, 'debt': with_balance(debt)})
+
+
+@login_required(login_url='login')
+def edit_payment(request, payment_id):
+    payment = _owned_payment(request, payment_id)
+    form = PaymentForm(request.POST or None, instance=copy(payment), debt=payment.debt)
+    if form.is_valid():
+        form.save()
+        messages.success(request, _('Payment updated.'))
+        return redirect('debt_details', payment.debt_id)
+    return render(request, 'debts/payment_form.html', {
+        'form': form, 'debt': with_balance(payment.debt), 'payment': payment})
+
+
+@login_required(login_url='login')
+def delete_payment(request, payment_id):
+    payment = _owned_payment(request, payment_id)
+    debt = payment.debt
+    expense = payment.expense
+    if request.method == 'POST':
+        with transaction.atomic():
+            payment.delete()
+            if expense:
+                expense.delete()
+        messages.success(request, _('Payment deleted.'))
+        return redirect('debt_details', debt.id)
+    parts = [_('You will owe %(amount)s OMR.') % {'amount': floatformat(debt.remaining() + payment.amount, '2g')}]
+    if expense:
+        parts.append(_('Its expense is removed too.'))
+    parts.append(_("This can't be undone"))
+    return render(request, 'confirm_delete.html', {
+        'heading': _('Delete this payment?'),
+        'consequence': ' '.join(parts),
+        'items': [(f"{floatformat(payment.amount, '2g')} OMR",
+                   f"{format_date(payment.paid_on, 'j M Y')} · {debt.lender}")],
+        'button': _('Delete payment'),
+        'cancel_url': reverse('edit_payment', args=[payment.id]),
+    })

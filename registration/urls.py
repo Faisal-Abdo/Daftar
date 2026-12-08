@@ -1,5 +1,6 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 urlpatterns = [
@@ -25,7 +26,8 @@ urlpatterns = [
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view(
         template_name='authentication/password_reset_complete.html'), name='password_reset_complete'),
     path('goal-details/<int:goal_id>/', views.goal_details, name='goal_details'),
-    path('progress/', views.progress, name='progress'),
+    # The Progress page is now part of Goals; old links still work
+    path('progress/', RedirectView.as_view(pattern_name='manage_savings_goal'), name='progress'),
     path('wishlist/', views.manage_wishlist, name='manage_wishlist'),
     path('wishlist/<int:item_id>/', views.manage_wishlist, name='manage_wishlist'),
     path('wishlist/delete/', views.delete_wishlist_items, name='delete_wishlist_items'),

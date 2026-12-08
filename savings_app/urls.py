@@ -24,4 +24,5 @@ urlpatterns = [
     path('', lambda request: redirect('login/', permanent=True)),
     path('', include('registration.urls')),
     path('', include('expenses.urls')),
+    path('', include('debts.urls')),
 ]

@@ -17,6 +17,7 @@ CATEGORY_CHOICES = [
     ('education', _('Education')),
     ('entertainment', _('Entertainment')),
     ('travel', _('Travel')),
+    ('debt_repayment', _('Debt repayments')),
     ('other', _('Other')),
 ]
 

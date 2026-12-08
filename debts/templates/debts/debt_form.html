@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% if debt %}{% trans "Edit debt" %}{% else %}{% trans "Add debt" %}{% endif %} · {% trans "Daftar" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if debt %}{% trans "Edit debt" %}{% else %}{% trans "Add debt" %}{% endif %}</h1>
+    <p>{% trans "Enter the whole sum you have to pay back. No interest is added" %}</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">{% if debt %}{% trans "Save changes" %}{% else %}{% trans "Save debt" %}{% endif %}</button>
+        <a href="{% if debt %}{% url 'debt_details' debt.id %}{% else %}{% url 'debts' %}{% endif %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</div>
+{% endblock %}

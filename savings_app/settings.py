@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'registration',
     'expenses',
+    'debts',
 ]
 
 MIDDLEWARE = [

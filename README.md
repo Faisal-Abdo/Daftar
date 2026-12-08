@@ -12,6 +12,7 @@ Daftar (دفتر, a ledger notebook) is a Django app for tracking spending and s
 - Track progress of savings goals
 - Log expenses by category and set monthly budgets
 - Pay an expense from a savings goal
+- Track what you owe, with part payments and due dates
 - English and Arabic (right to left), with a switch on every page
 
 ## Prerequisites

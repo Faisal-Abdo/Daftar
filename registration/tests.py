@@ -62,7 +62,7 @@ class ScreenTests(TestCase):
     def test_every_screen_renders(self):
         item = WishlistItem.objects.create(user=self.user, name='Camera', estimated_cost=500)
         urls = [reverse(n) for n in ('home', 'manage_savings_goal', 'manage_wishlist',
-                                     'contribute', 'progress', 'login', 'register')]
+                                     'contribute', 'login', 'register')]
         urls += [reverse('goal_details', args=[self.goal.id]),
                  reverse('start_saving_for_wishlist_item', args=[item.id])]
         for url in urls:
@@ -78,6 +78,13 @@ class ScreenTests(TestCase):
         grid = {line['value']: line['y'] for line in chart['grid']}
         self.assertTrue(grid[1500] < chart['last_y'] < grid[1000])
 
+    def test_goals_page_carries_the_progress_details(self):
+        self.assertRedirects(self.client.get('/progress/'), reverse('manage_savings_goal'))
+        goal = self.client.get(reverse('manage_savings_goal')).context['goals'][0]
+        self.assertEqual((goal.saved, goal.remaining_amount, goal.progress_percentage), (1250, 750, 62))
+        self.assertGreater(goal.days_left, 0)
+        self.assertEqual(str(goal.milestone), 'Past halfway')
+
     def test_edit_goal_has_cancel_and_save_feedback(self):
         url = reverse('manage_savings_goal', args=[self.goal.id])
         self.assertContains(self.client.get(url), 'Edit goal')
@@ -90,10 +97,10 @@ class ScreenTests(TestCase):
 
     def test_funded_goal_does_not_show_negative_remaining_or_overdue(self):
         Contribution.objects.create(savings_goal=self.goal, amount=1000)
-        response = self.client.get(reverse('progress'))
+        response = self.client.get(reverse('manage_savings_goal'))
         self.assertContains(response, 'Funded')
-        self.assertNotContains(response, 'Days overdue')
-        self.assertEqual(response.context['progress_data'][0]['remaining_amount'], 0)
+        self.assertNotContains(response, 'overdue')
+        self.assertEqual(response.context['goals'][0].remaining_amount, 0)
 
     def test_contribute_without_goals_guides_user_to_create_one(self):
         self.goal.delete()
@@ -124,7 +131,7 @@ class SignInTests(TestCase):
         self.assertEqual(int(self.client.session['_auth_user_id']), two.pk)
 
     def test_signed_out_visitors_are_sent_to_login(self):
-        urls = [reverse(n) for n in ('home', 'contribute', 'progress', 'manage_wishlist', 'delete_wishlist_items')]
+        urls = [reverse(n) for n in ('home', 'contribute', 'manage_wishlist', 'delete_wishlist_items')]
         urls += [reverse(n, args=[1]) for n in ('toggle_wishlist_achieved', 'start_saving_for_wishlist_item',
                                                  'edit_transaction', 'delete_transaction')]
         for url in urls:
@@ -296,6 +303,6 @@ class PolishTests(TestCase):
     def test_login_returns_to_the_requested_page_but_not_off_site(self):
         self.client.logout()
         data = {'email': 'saver@example.com', 'password': 'pw'}
-        self.assertRedirects(self.client.post(reverse('login') + '?next=/progress/', data), '/progress/')
+        self.assertRedirects(self.client.post(reverse('login') + '?next=/wishlist/', data), '/wishlist/')
         self.client.logout()
         self.assertRedirects(self.client.post(reverse('login') + '?next=https://example.org/', data), reverse('home'))

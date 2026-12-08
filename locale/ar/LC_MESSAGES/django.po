@@ -682,11 +682,6 @@ msgstr "قائمة الأمنيات"
 msgid "Transactions"
 msgstr "المعاملات"
 
-#: registration/templates/base.html:32 registration/templates/progress.html:9
-#: registration/templates/progress.html:30
-msgid "Progress"
-msgstr "التقدم"
-
 #: registration/templates/base.html:33
 msgid "Log out"
 msgstr "تسجيل الخروج"
@@ -955,46 +950,6 @@ msgstr "المتبقي <span class=\"num\">%(amount)s</span>"
 msgid "Manage goals"
 msgstr "إدارة الأهداف"
 
-#: registration/templates/home.html:74
-msgid "Full progress view"
-msgstr "عرض التقدم الكامل"
-
-#: registration/templates/progress.html:5
-msgid "Track Progress"
-msgstr "متابعة التقدم"
-
-#: registration/templates/progress.html:10
-msgid "How far each goal is from its target"
-msgstr "المسافة بين كل هدف ومبلغه المستهدف"
-
-#: registration/templates/progress.html:23
-msgid "Saved"
-msgstr "المدخر"
-
-#: registration/templates/progress.html:24
-msgid "Target"
-msgstr "المستهدف"
-
-#: registration/templates/progress.html:26
-msgid "Over target"
-msgstr "الزيادة"
-
-#: registration/templates/progress.html:28
-msgid "Remaining"
-msgstr "المتبقي"
-
-#: registration/templates/progress.html:32
-msgid "Status"
-msgstr "الحالة"
-
-#: registration/templates/progress.html:34
-msgid "Days left"
-msgstr "الأيام المتبقية"
-
-#: registration/templates/progress.html:36
-msgid "Days overdue"
-msgstr "أيام التأخر"
-
 #: registration/templates/savings_goals.html:5
 msgid "Manage Savings Goals"
 msgstr "إدارة أهداف الادخار"
@@ -1057,11 +1012,6 @@ msgstr "مسح عوامل التصفية"
 msgid "Select %(name)s"
 msgstr "تحديد %(name)s"
 
-#: registration/templates/savings_goals.html:59
-#, python-format
-msgid "%(percentage)s%% funded"
-msgstr "اكتمل %(percentage)s%%"
-
 #: registration/templates/savings_goals.html:64 registration/templates/wishlist.html:73
 #, python-format
 msgid "Edit %(name)s"
@@ -1078,10 +1028,6 @@ msgstr "حذف الأهداف المحددة"
 #: registration/templates/savings_goals.html:75
 msgid "No goals match this filter"
 msgstr "لا توجد أهداف مطابقة"
-
-#: registration/templates/savings_goals.html:82
-msgid "Track progress"
-msgstr "متابعة التقدم"
 
 #: registration/templates/start_saving.html:4 registration/templates/wishlist.html:79
 msgid "Start saving"
@@ -1427,4 +1373,307 @@ msgstr[5] "كلمة المرور قصيرة جدًا. يجب ألا تقل عن 
 #: expenses/models.py:11
 msgid "Car repairs"
 msgstr "إصلاحات السيارة"
+
+#: debts/forms.py:24
+msgid "Amount to pay back (OMR)"
+msgstr "المبلغ المطلوب سداده (OMR)"
+
+#: debts/forms.py:29
+msgid "Who you owe"
+msgstr "الدائن"
+
+#: debts/forms.py:29
+msgid "Date borrowed"
+msgstr "تاريخ الاستدانة"
+
+#: debts/forms.py:30
+msgid "Due date (optional)"
+msgstr "تاريخ الاستحقاق (اختياري)"
+
+#: debts/forms.py:45
+msgid "The due date cannot be before the date borrowed"
+msgstr "لا يمكن أن يسبق تاريخ الاستحقاق تاريخ الاستدانة"
+
+#: debts/forms.py:48
+#, python-format
+msgid "You have already paid %(amount)s OMR. Enter that much or more."
+msgstr "سددت بالفعل %(amount)s OMR. أدخل هذا المبلغ أو أكثر."
+
+#: debts/forms.py:56
+msgid "Count this as an expense"
+msgstr "احتسابها ضمن المصروفات"
+
+#: debts/forms.py:57
+msgid "Adds it to your spending for that month"
+msgstr "تُضاف إلى مصروفات ذلك الشهر"
+
+#: debts/forms.py:62
+msgid "Payment date"
+msgstr "تاريخ الدفعة"
+
+#: debts/forms.py:80
+#, python-format
+msgid "Only %(amount)s OMR is left to pay. Enter that much or less."
+msgstr "المتبقي للسداد %(amount)s OMR فقط. أدخل هذا المبلغ أو أقل."
+
+#: debts/templates/debts/debt_form.html:4 debts/templates/debts/debt_form.html:8
+#: debts/templates/debts/details.html:15
+msgid "Edit debt"
+msgstr "تعديل الدين"
+
+#: debts/templates/debts/debt_form.html:4 debts/templates/debts/debt_form.html:8
+#: debts/templates/debts/list.html:14 debts/templates/debts/list.html:19
+msgid "Add debt"
+msgstr "إضافة دين"
+
+#: debts/templates/debts/debt_form.html:9
+msgid "Enter the whole sum you have to pay back. No interest is added"
+msgstr "أدخل المبلغ الكامل الذي عليك سداده. لا تُضاف أي فوائد"
+
+#: debts/templates/debts/debt_form.html:16
+msgid "Save debt"
+msgstr "حفظ الدين"
+
+#: debts/templates/debts/details.html:11
+#, python-format
+msgid "Borrowed on %(date)s"
+msgstr "استُدين في %(date)s"
+
+#: debts/templates/debts/details.html:11 debts/templates/debts/list.html:45
+#, python-format
+msgid "Due %(date)s"
+msgstr "يستحق في %(date)s"
+
+#: debts/templates/debts/details.html:14 debts/templates/debts/list.html:55
+#: debts/templates/debts/payment_form.html:5 debts/templates/debts/payment_form.html:9
+msgid "Record payment"
+msgstr "تسجيل دفعة"
+
+#: debts/templates/debts/details.html:20
+msgid "Left to pay"
+msgstr "المتبقي للسداد"
+
+#: debts/templates/debts/details.html:22 debts/templates/debts/list.html:26
+#: debts/templates/debts/list.html:48 registration/templates/_debt_card.html:14
+#, python-format
+msgid "%(percentage)s%% paid back"
+msgstr "سُدد %(percentage)s%%"
+
+#: debts/templates/debts/details.html:26 debts/templates/debts/list.html:66
+msgid "Paid off"
+msgstr "مسدد"
+
+#: debts/templates/debts/details.html:27
+#, python-format
+msgid "Paid %(paid)s of %(total)s"
+msgstr "سُدد %(paid)s من %(total)s"
+
+#: debts/templates/debts/details.html:27 debts/templates/debts/list.html:44
+#: registration/templates/savings_goals.html:73
+#, python-format
+msgid "%(count)s day overdue"
+msgid_plural "%(count)s days overdue"
+msgstr[0] "غير متأخر"
+msgstr[1] "متأخر يومًا واحدًا"
+msgstr[2] "متأخر يومين"
+msgstr[3] "متأخر %(count)s أيام"
+msgstr[4] "متأخر %(count)s يومًا"
+msgstr[5] "متأخر %(count)s يوم"
+
+#: debts/templates/debts/details.html:32
+msgid "Payments"
+msgstr "الدفعات"
+
+#: debts/templates/debts/details.html:41 debts/templates/debts/details.html:42
+msgid "Counted as an expense"
+msgstr "محتسبة ضمن المصروفات"
+
+#: debts/templates/debts/details.html:44
+#, python-format
+msgid "Edit payment of %(amount)s Omani rials on %(date)s"
+msgstr "تعديل دفعة بمبلغ %(amount)s ريال عماني في %(date)s"
+
+#: debts/templates/debts/details.html:50
+msgid "No payments yet"
+msgstr "لا توجد دفعات بعد"
+
+#: debts/templates/debts/details.html:55
+msgid "Back to debts"
+msgstr "العودة إلى الديون"
+
+#: debts/templates/debts/details.html:56 debts/views.py:69
+msgid "Delete debt"
+msgstr "حذف الدين"
+
+#: debts/templates/debts/list.html:5 debts/templates/debts/list.html:10
+#: registration/templates/base.html:29
+msgid "Debts"
+msgstr "الديون"
+
+#: debts/templates/debts/list.html:11
+msgid "What you owe, and what you have paid back"
+msgstr "ما عليك من ديون وما سددته منها"
+
+#: debts/templates/debts/list.html:19
+msgid "No debts recorded"
+msgstr "لا توجد ديون مسجلة"
+
+#: debts/templates/debts/list.html:22 registration/templates/_debt_card.html:4
+msgid "You owe"
+msgstr "عليك"
+
+#: debts/templates/debts/list.html:25 registration/templates/_debt_card.html:9
+#, python-format
+msgid "Across %(count)s open debt"
+msgid_plural "Across %(count)s open debts"
+msgstr[0] "لا توجد ديون قائمة"
+msgstr[1] "في دين قائم واحد"
+msgstr[2] "في دينين قائمين"
+msgstr[3] "في %(count)s ديون قائمة"
+msgstr[4] "في %(count)s دينًا قائمًا"
+msgstr[5] "في %(count)s دين قائم"
+
+#: debts/templates/debts/list.html:30 registration/templates/_debt_card.html:11
+msgid "Everything is paid off"
+msgstr "سددت كل ديونك"
+
+#: debts/templates/debts/list.html:36
+msgid "Open debts"
+msgstr "الديون القائمة"
+
+#: debts/templates/debts/list.html:46
+msgid "No due date"
+msgstr "بدون تاريخ استحقاق"
+
+#: debts/templates/debts/list.html:51 debts/templates/debts/payment_form.html:10
+#, python-format
+msgid "%(left)s left of %(total)s"
+msgstr "المتبقي %(left)s من %(total)s"
+
+#: debts/templates/debts/list.html:55
+#, python-format
+msgid "Record a payment to %(lender)s"
+msgstr "تسجيل دفعة إلى %(lender)s"
+
+#: debts/templates/debts/payment_form.html:5 debts/templates/debts/payment_form.html:9
+msgid "Edit payment"
+msgstr "تعديل الدفعة"
+
+#: debts/templates/debts/payment_form.html:17
+msgid "Save payment"
+msgstr "حفظ الدفعة"
+
+#: debts/templates/debts/payment_form.html:24 debts/views.py:122
+msgid "Delete payment"
+msgstr "حذف الدفعة"
+
+#: debts/views.py:41
+msgid "Debt added."
+msgstr "تمت إضافة الدين."
+
+#: debts/views.py:53
+msgid "Debt updated."
+msgstr "تم تحديث الدين."
+
+#: debts/views.py:63
+msgid "Debt deleted."
+msgstr "تم حذف الدين."
+
+#: debts/views.py:66
+#, python-format
+msgid "Delete the debt to %(lender)s?"
+msgstr "حذف الدين المستحق لـ %(lender)s؟"
+
+#: debts/views.py:67
+msgid "Its payment history goes too. Expenses already recorded are kept. This can't be undone"
+msgstr "سيُحذف سجل دفعاته أيضًا، وتبقى المصروفات المسجلة. لا يمكن التراجع عن ذلك"
+
+#: debts/views.py:68
+#, python-format
+msgid "%(amount)s OMR left to pay"
+msgstr "المتبقي للسداد %(amount)s OMR"
+
+#: debts/views.py:81
+#, python-format
+msgid "%(amount)s OMR paid to %(lender)s."
+msgstr "دُفع %(amount)s OMR إلى %(lender)s."
+
+#: debts/views.py:83
+msgid "Paid off."
+msgstr "تم سداد الدين."
+
+#: debts/views.py:83
+#, python-format
+msgid "%(amount)s OMR left."
+msgstr "المتبقي %(amount)s OMR."
+
+#: debts/views.py:95
+msgid "Payment updated."
+msgstr "تم تحديث الدفعة."
+
+#: debts/views.py:111
+msgid "Payment deleted."
+msgstr "تم حذف الدفعة."
+
+#: debts/views.py:113
+#, python-format
+msgid "You will owe %(amount)s OMR."
+msgstr "سيصبح عليك %(amount)s OMR."
+
+#: debts/views.py:115
+msgid "Its expense is removed too."
+msgstr "سيُحذف المصروف المرتبط بها أيضًا."
+
+#: debts/views.py:118
+msgid "Delete this payment?"
+msgstr "حذف هذه الدفعة؟"
+
+#: expenses/models.py:20
+msgid "Debt repayments"
+msgstr "سداد الديون"
+
+#: expenses/views.py:75 expenses/views.py:91
+msgid "This expense is a debt payment. Change it here."
+msgstr "هذا المصروف دفعة من دين. عدّله من هنا."
+
+#: registration/templates/_debt_card.html:7
+#, python-format
+msgid "<bdi>%(lender)s</bdi> is %(count)s day overdue"
+msgid_plural "<bdi>%(lender)s</bdi> is %(count)s days overdue"
+msgstr[0] "دين <bdi>%(lender)s</bdi> غير متأخر"
+msgstr[1] "دين <bdi>%(lender)s</bdi> متأخر يومًا واحدًا"
+msgstr[2] "دين <bdi>%(lender)s</bdi> متأخر يومين"
+msgstr[3] "دين <bdi>%(lender)s</bdi> متأخر %(count)s أيام"
+msgstr[4] "دين <bdi>%(lender)s</bdi> متأخر %(count)s يومًا"
+msgstr[5] "دين <bdi>%(lender)s</bdi> متأخر %(count)s يوم"
+
+#: registration/templates/_debt_card.html:18
+msgid "View debts"
+msgstr "عرض الديون"
+
+#: registration/templates/savings_goals.html:67
+#, python-format
+msgid "Saved %(amount)s"
+msgstr "المدخر %(amount)s"
+
+#: registration/templates/savings_goals.html:68
+#, python-format
+msgid "%(amount)s over target"
+msgstr "بزيادة %(amount)s"
+
+#: registration/templates/savings_goals.html:69
+#, python-format
+msgid "%(amount)s to go"
+msgstr "المتبقي %(amount)s"
+
+#: registration/templates/savings_goals.html:72
+#, python-format
+msgid "%(count)s day left"
+msgid_plural "%(count)s days left"
+msgstr[0] "لم يتبق أي يوم"
+msgstr[1] "بقي يوم واحد"
+msgstr[2] "بقي يومان"
+msgstr[3] "بقي %(count)s أيام"
+msgstr[4] "بقي %(count)s يومًا"
+msgstr[5] "بقي %(count)s يوم"
 

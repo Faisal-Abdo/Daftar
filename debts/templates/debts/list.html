@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load currency %}
+
+{% block title %}{% trans "Debts" %} · {% trans "Daftar" %}{% endblock %}
+
+{% block content %}
+<div class="page-header dashboard-header">
+    <div>
+        <h1>{% trans "Debts" %}</h1>
+        <p>{% trans "What you owe, and what you have paid back" %}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'add_debt' %}" class="btn">{% trans "Add debt" %}</a>
+    </div>
+</div>
+
+{% if not summary.open and not summary.settled %}
+    <div class="card"><div class="empty-state">{% trans "No debts recorded" %}. <a href="{% url 'add_debt' %}">{% trans "Add debt" %}</a></div></div>
+{% else %}
+    <div class="cover">
+        <div class="label">{% trans "You owe" %}</div>
+        <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ summary.owed|floatformat:"2g" }}</bdi></div>
+        {% if summary.open %}
+            <div class="sub">{% blocktrans count count=summary.open|length %}Across {{ count }} open debt{% plural %}Across {{ count }} open debts{% endblocktrans %}</div>
+            <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=summary.percentage %}{{ percentage }}% paid back{% endblocktrans %}">
+                <div class="progress-fill" style="width: {{ summary.percentage }}%;"></div>
+            </div>
+        {% else %}
+            <div class="sub">{% trans "Everything is paid off" %}</div>
+        {% endif %}
+    </div>
+
+    {% if summary.open %}
+    <div class="card">
+        <h2 class="card-title">{% trans "Open debts" %}</h2>
+        <ul class="rows">
+            {% for debt in summary.open %}
+            <li class="row">
+                <div class="row-main">
+                    <div class="row-detail">
+                        <div class="row-name"><bdi>{{ debt.lender }}</bdi>{% if debt.note %}<span class="meta"><bdi>{{ debt.note }}</bdi></span>{% endif %}</div>
+                        <div class="meta">
+                            {% if debt.days_overdue %}<span class="negative">{% blocktrans count count=debt.days_overdue %}{{ count }} day overdue{% plural %}{{ count }} days overdue{% endblocktrans %}</span>
+                            {% elif debt.due_date %}{% blocktrans with date=debt.due_date|date:"j M Y" %}Due {{ date }}{% endblocktrans %}
+                            {% else %}{% trans "No due date" %}{% endif %}
+                        </div>
+                        <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=debt.percentage %}{{ percentage }}% paid back{% endblocktrans %}">
+                            <div class="progress-fill" style="width: {{ debt.percentage }}%;"></div>
+                        </div>
+                        <div class="meta">{% blocktrans with left=debt.left|money total=debt.amount|money %}{{ left }} left of {{ total }}{% endblocktrans %}</div>
+                    </div>
+                </div>
+                <div class="row-actions">
+                    <a href="{% url 'add_payment' debt.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with lender=debt.lender %}Record a payment to {{ lender }}{% endblocktrans %}">{% trans "Record payment" %}</a>
+                    <a href="{% url 'debt_details' debt.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=debt.lender %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if summary.settled %}
+    <div class="card">
+        <h2 class="card-title">{% trans "Paid off" %}</h2>
+        <ul class="rows">
+            {% for debt in summary.settled %}
+            <li class="row">
+                <div>
+                    <div class="row-name"><bdi>{{ debt.lender }}</bdi>{% if debt.note %}<span class="meta"><bdi>{{ debt.note }}</bdi></span>{% endif %}</div>
+                    <div class="meta">{{ debt.amount|money }}</div>
+                </div>
+                <div class="row-actions">
+                    <a href="{% url 'debt_details' debt.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=debt.lender %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

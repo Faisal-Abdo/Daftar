@@ -9,6 +9,8 @@ from django.utils import timezone
 
 from registration.models import Contribution, SavingsGoal, WishlistItem
 
+from debts.models import Debt, Payment
+
 from .models import Budget, Expense
 
 
@@ -57,6 +59,11 @@ class ArabicTests(TestCase):
         WishlistItem.objects.create(user=self.user, name='مكتب', is_achieved=True)
         Budget.objects.create(user=self.user, category='food', limit=10)
         self.expense = Expense.objects.create(user=self.user, amount=25, category='food', note='غداء')
+        self.debt = Debt.objects.create(user=self.user, lender='سالم', amount=300, note='قرض',
+                                        due_date=self.today - timedelta(days=2))
+        self.payment = Payment.objects.create(debt=self.debt, amount=50)
+        settled = Debt.objects.create(user=self.user, lender='ليلى', amount=20)
+        Payment.objects.create(debt=settled, amount=20)
 
     def login(self):
         self.client.force_login(self.user, backend='django.contrib.auth.backends.ModelBackend')
@@ -79,13 +86,15 @@ class ArabicTests(TestCase):
 
     def test_signed_in_pages(self):
         self.login()
-        urls = [reverse(n) for n in ('home', 'manage_savings_goal', 'manage_wishlist', 'contribute', 'progress',
+        urls = [reverse(n) for n in ('home', 'manage_savings_goal', 'manage_wishlist', 'contribute', 'debts', 'add_debt',
                                      'expenses', 'add_expense', 'budgets')]
         urls += [reverse('goal_details', args=[self.goal.id]), reverse('manage_savings_goal', args=[self.goal.id]),
                  reverse('edit_transaction', args=[self.deposit.id]), reverse('delete_transaction', args=[self.deposit.id]),
                  reverse('edit_expense', args=[self.expense.id]), reverse('delete_expense', args=[self.expense.id]),
                  reverse('manage_wishlist', args=[self.item.id]),
                  reverse('start_saving_for_wishlist_item', args=[self.item.id])]
+        urls += [reverse(n, args=[self.debt.id]) for n in ('debt_details', 'edit_debt', 'delete_debt', 'add_payment')]
+        urls += [reverse(n, args=[self.payment.id]) for n in ('edit_payment', 'delete_payment')]
         for url in urls:
             self.assert_arabic(self.client.get(url), url)
 
@@ -106,6 +115,16 @@ class ArabicTests(TestCase):
                                    ('delete_wishlist_items', 'items_to_delete', self.item.id)):
             self.assert_arabic(self.client.post(reverse(name), {field: [value]}), name)
             self.assert_arabic(self.client.post(reverse(name), follow=True), name + ' nothing selected')
+
+    def test_debt_messages_and_errors(self):
+        self.login()
+        paid = self.client.post(reverse('add_payment', args=[self.debt.id]),
+                                {'amount': '5', 'paid_on': self.today, 'count_as_expense': 'on'}, follow=True)
+        self.assert_arabic(paid, 'payment message')
+        too_much = self.client.post(reverse('add_payment', args=[self.debt.id]), {'amount': '999', 'paid_on': self.today})
+        self.assert_arabic(too_much, 'overpayment error')
+        empty = self.client.post(reverse('add_debt'), {'lender': '', 'amount': '0', 'borrowed_on': ''})
+        self.assert_arabic(empty, 'debt errors')
 
     def test_amounts_keep_western_digits_and_separators(self):
         self.login()

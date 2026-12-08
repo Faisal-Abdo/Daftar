@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load currency %}
+
+{% block title %}{% if payment %}{% trans "Edit payment" %}{% else %}{% trans "Record payment" %}{% endif %} · {% trans "Daftar" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if payment %}{% trans "Edit payment" %}{% else %}{% trans "Record payment" %}{% endif %}</h1>
+    <p><bdi>{{ debt.lender }}</bdi> · {% blocktrans with left=debt.left|money total=debt.amount|money %}{{ left }} left of {{ total }}{% endblocktrans %}</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">{% if payment %}{% trans "Save changes" %}{% else %}{% trans "Save payment" %}{% endif %}</button>
+        <a href="{% url 'debt_details' debt.id %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</div>
+
+{% if payment %}
+<div class="page-actions">
+    <a href="{% url 'delete_payment' payment.id %}" class="btn btn-danger">{% trans "Delete payment" %}</a>
+</div>
+{% endif %}
+{% endblock %}
