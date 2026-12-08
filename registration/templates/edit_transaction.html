@@ -1,24 +1,26 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}Edit transaction · Savings Tracker{% endblock %}
+{% block title %}{% trans "Edit transaction" %} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
+{% trans "j M Y, H:i" as stamp %}
 <div class="page-header">
-    <h1>Edit transaction</h1>
-    <p>{{ transaction.get_transaction_type_display }} of {% rial %} {{ transaction.amount|floatformat:"2g" }} on {{ transaction.date|date:"j M Y, H:i" }}</p>
+    <h1>{% trans "Edit transaction" %}</h1>
+    <p>{% blocktrans with type=transaction.get_transaction_type_display amount=transaction.amount|money date=transaction.date|date:stamp %}{{ type }} of {{ amount }} on {{ date }}{% endblocktrans %}</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
         {% include '_form_fields.html' %}
-        <button type="submit" class="btn">Save changes</button>
-        <a href="{% url 'goal_details' transaction.savings_goal_id %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn">{% trans "Save changes" %}</button>
+        <a href="{% url 'goal_details' transaction.savings_goal_id %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
     </form>
 </div>
 
 <div class="page-actions">
-    <a href="{% url 'delete_transaction' transaction.id %}" class="btn btn-danger">Delete transaction</a>
+    <a href="{% url 'delete_transaction' transaction.id %}" class="btn btn-danger">{% trans "Delete transaction" %}</a>
 </div>
 {% endblock %}

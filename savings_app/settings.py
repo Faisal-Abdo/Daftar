@@ -48,12 +48,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.sessions',
-    'registration'
+    'registration',
+    'expenses',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -125,6 +127,12 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Muscat'
 
 USE_I18N = True
+
+LANGUAGES = [('en', 'English'), ('ar', 'العربية')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+# Oman writes 1,250.00; Django's general Arabic format would give 1.250,00
+FORMAT_MODULE_PATH = ['savings_app.formats']
+LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
 
 USE_TZ = True
 

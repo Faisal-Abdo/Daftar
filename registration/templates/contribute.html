@@ -1,56 +1,57 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}Transactions · Savings Tracker{% endblock %}
+{% block title %}{% trans "Transactions" %} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1>Transactions</h1>
-    <p>Log a deposit or withdrawal against one of your goals</p>
+    <h1>{% trans "Transactions" %}</h1>
+    <p>{% trans "Log a deposit or withdrawal against one of your goals" %}</p>
 </div>
 
 <div class="card">
     {% if goals %}
-    <p class="note">Choose <strong>Withdrawal</strong> to subtract money from a goal.</p>
+    <p class="note">{% blocktrans %}Choose <strong>Withdrawal</strong> to subtract money from a goal.{% endblocktrans %}</p>
     <form method="post">
         {% csrf_token %}
         {% include '_form_fields.html' %}
-        <button type="submit" class="btn">Save transaction</button>
+        <button type="submit" class="btn">{% trans "Save transaction" %}</button>
     </form>
     {% else %}
-    <div class="empty-state">Create a goal before recording a deposit or withdrawal. <a href="{% url 'manage_savings_goal' %}">Create a goal</a></div>
+    <div class="empty-state">{% trans "Create a goal before recording a deposit or withdrawal." %} <a href="{% url 'manage_savings_goal' %}">{% trans "Create a goal" %}</a></div>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2 class="card-title">Your goals</h2>
+    <h2 class="card-title">{% trans "Your goals" %}</h2>
     {% if goals %}
         <ul class="rows">
             {% for goal in goals %}
             <li class="row">
                 <div>
-                    <div class="row-name">{{ goal.name }}<span class="meta">{{ goal.get_category_display }}</span></div>
-                    <div class="meta">{% rial %} {{ goal.target_amount|floatformat:"2g" }} by {{ goal.target_date|date:"j M Y" }}</div>
+                    <div class="row-name"><bdi>{{ goal.name }}</bdi><span class="meta">{{ goal.get_category_display }}</span></div>
+                    <div class="meta">{% blocktrans with amount=goal.target_amount|money date=goal.target_date|date:"j M Y" %}{{ amount }} by {{ date }}{% endblocktrans %}</div>
                 </div>
                 <div class="row-actions">
-                    <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="Add money to {{ goal.name }}">Add money</a>
-                    <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="Details of {{ goal.name }}">Details</a>
+                    {% if not goal.completed_on %}<a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Add money to {{ name }}{% endblocktrans %}">{% trans "Add money" %}</a>{% endif %}
+                    <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
                 </div>
             </li>
             {% endfor %}
         </ul>
     {% else %}
-        <div class="empty-state">No savings goals yet. <a href="{% url 'manage_savings_goal' %}">Create a goal</a> to start saving.</div>
+        <div class="empty-state">{% trans "No savings goals yet" %}. <a href="{% url 'manage_savings_goal' %}">{% trans "Create a goal" %}</a></div>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2 class="card-title">{% if has_more %}Recent transactions{% else %}Your transactions{% endif %}</h2>
+    <h2 class="card-title">{% if has_more %}{% trans "Recent transactions" %}{% else %}{% trans "Your transactions" %}{% endif %}</h2>
     {% if contributions %}
         {% include '_ledger.html' with show_goal=True %}
-        {% if has_more %}<div class="rows-footer"><a href="?all=1" class="btn btn-secondary">Show all {{ total_count }}</a></div>{% endif %}
+        {% if has_more %}<div class="rows-footer"><a href="?all=1" class="btn btn-secondary">{% blocktrans %}Show all {{ total_count }}{% endblocktrans %}</a></div>{% endif %}
     {% else %}
-        <div class="empty-state">No transactions yet</div>
+        <div class="empty-state">{% trans "No transactions yet" %}</div>
     {% endif %}
 </div>
 {% endblock %}

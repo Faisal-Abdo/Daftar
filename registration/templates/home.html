@@ -1,70 +1,77 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}Home · Savings Tracker{% endblock %}
+{% block title %}{% trans "Home" %} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 {% if not has_goals %}
     <div class="welcome">
-        <h1>Set a savings goal in rial and fill it one deposit at a time</h1>
-        <p>Log deposits and withdrawals and see how far each goal has to go</p>
-        <a href="{% url 'manage_savings_goal' %}" class="btn">Create savings goal</a>
+        <h1>{% trans "Set a savings goal in rial and fill it one deposit at a time" %}</h1>
+        <p>{% trans "Log deposits and withdrawals and see how far each goal has to go" %}</p>
+        <a href="{% url 'manage_savings_goal' %}" class="btn">{% trans "Create savings goal" %}</a>
     </div>
+    {% include '_spending_card.html' %}
 {% else %}
     <div class="page-header dashboard-header">
-        <div><h1>Dashboard</h1><p>As of {% now "j F Y" %}</p></div>
-        <a href="{% url 'contribute' %}" class="btn">Add a transaction</a>
+        <div><h1>{% trans "Dashboard" %}</h1>{% now "j F Y" as today %}<p>{% blocktrans %}As of {{ today }}{% endblocktrans %}</p></div>
+        <div class="page-actions">
+            <a href="{% url 'add_expense' %}" class="btn">{% trans "Add expense" %}</a>
+            <a href="{% url 'contribute' %}" class="btn btn-secondary">{% trans "Add a transaction" %}</a>
+        </div>
     </div>
 
     <div class="dashboard-row">
         <div class="cover">
-            <div class="label">Total saved</div>
-            <div class="figure num"><span class="unit">{% rial %}</span> {{ total_saved|floatformat:"2g" }}</div>
-            <div class="sub">{{ overall_percentage }}% funded of {% rial %} {{ total_target|floatformat:"2g" }} across {{ goal_count }} goal{{ goal_count|pluralize }}</div>
-            <div class="progress-track" role="img" aria-label="Overall progress {{ overall_percentage }}%">
+            <div class="label">{% trans "Total saved" %}</div>
+            <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span> {{ total_saved|floatformat:"2g" }}</bdi></div>
+            <div class="sub">{% blocktrans count count=goal_count with percentage=overall_percentage target=total_target|money %}{{ percentage }}% funded of {{ target }} across {{ count }} open goal{% plural %}{{ percentage }}% funded of {{ target }} across {{ count }} open goals{% endblocktrans %}</div>
+            <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=overall_percentage %}Overall progress {{ percentage }}%{% endblocktrans %}">
                 <div class="progress-fill" style="width: {{ overall_percentage }}%;"></div>
             </div>
             <div class="scale num" aria-hidden="true"><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
         </div>
 
+        {% include '_spending_card.html' %}
+
         <div class="card">
-            <div class="label">Nearest target date</div>
+            <div class="label">{% trans "Nearest target date" %}</div>
             {% if upcoming_goal %}
-                <div class="upcoming-name">{{ upcoming_goal.goal.name }}</div>
+                <div class="upcoming-name"><bdi>{{ upcoming_goal.goal.name }}</bdi></div>
                 <div class="sub">{{ upcoming_goal.goal.target_date|date:"j M Y" }}</div>
                 {% if upcoming_goal.days_left >= 0 %}
-                    <div class="figure num">{{ upcoming_goal.days_left }}<span class="unit">day{{ upcoming_goal.days_left|pluralize }} left</span></div>
+                    <div class="figure num">{{ upcoming_goal.days_left }}<span class="unit unit-after">{% blocktrans count count=upcoming_goal.days_left %}day left{% plural %}days left{% endblocktrans %}</span></div>
                 {% else %}
-                    <div class="figure num negative">{{ upcoming_goal.days_overdue }}<span class="unit negative">day{{ upcoming_goal.days_overdue|pluralize }} overdue</span></div>
-                    <a href="{% url 'manage_savings_goal' upcoming_goal.goal.id %}">Move date</a>
+                    <div class="figure num negative">{{ upcoming_goal.days_overdue }}<span class="unit unit-after negative">{% blocktrans count count=upcoming_goal.days_overdue %}day overdue{% plural %}days overdue{% endblocktrans %}</span></div>
+                    <a href="{% url 'manage_savings_goal' upcoming_goal.goal.id %}">{% trans "Move date" %}</a>
                 {% endif %}
                 {% for late in also_overdue %}
-                    <p class="overdue-note">{{ late.goal.name }} is <span class="negative">{{ late.days_overdue }} day{{ late.days_overdue|pluralize }} overdue</span>. <a href="{% url 'manage_savings_goal' late.goal.id %}" aria-label="Move date of {{ late.goal.name }}">Move date</a></p>
+                    <p class="overdue-note">{% blocktrans count count=late.days_overdue with name=late.goal.name %}<bdi>{{ name }}</bdi> is <span class="negative">{{ count }} day overdue</span>.{% plural %}<bdi>{{ name }}</bdi> is <span class="negative">{{ count }} days overdue</span>.{% endblocktrans %} <a href="{% url 'manage_savings_goal' late.goal.id %}" aria-label="{% blocktrans with name=late.goal.name %}Move date of {{ name }}{% endblocktrans %}">{% trans "Move date" %}</a></p>
                 {% endfor %}
             {% else %}
-                <div class="upcoming-name">All funded</div>
-                <div class="sub">Every goal has reached its target</div>
+                <div class="upcoming-name">{% trans "All funded" %}</div>
+                <div class="sub">{% trans "Every goal has reached its target" %}</div>
             {% endif %}
         </div>
     </div>
 
     <div class="card">
-        <h2 class="card-title">Progress by goal</h2>
+        <h2 class="card-title">{% trans "Progress by goal" %}</h2>
         {% for gp in goal_progress %}
         <div class="mini-row">
             <a class="mini-name" href="{% url 'goal_details' gp.goal.id %}">{{ gp.goal.name }}</a>
-            <div class="progress-track" role="img" aria-label="{{ gp.percentage }}% of {{ gp.goal.name }} saved">
+            <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=gp.percentage name=gp.goal.name %}{{ percentage }}% of {{ name }} saved{% endblocktrans %}">
                 <div class="progress-fill" style="width: {{ gp.percentage }}%;"></div>
             </div>
-            <div class="mini-left">{% if gp.percentage >= 100 %}Funded{% else %}<span class="num">{{ gp.remaining|floatformat:"2g" }}</span> to go{% endif %}</div>
+            <div class="mini-left">{% if gp.goal.completed_on %}{% trans "Completed" %}{% elif gp.percentage >= 100 %}{% trans "Funded" %}{% else %}{% blocktrans with amount=gp.remaining|floatformat:"2g" %}<span class="num">{{ amount }}</span> to go{% endblocktrans %}{% endif %}</div>
             <div class="mini-pct num">{{ gp.percentage }}%</div>
         </div>
         {% endfor %}
     </div>
 
     <div class="page-actions">
-        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Manage goals</a>
-        <a href="{% url 'progress' %}" class="btn btn-secondary">Full progress view</a>
+        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">{% trans "Manage goals" %}</a>
+        <a href="{% url 'progress' %}" class="btn btn-secondary">{% trans "Full progress view" %}</a>
     </div>
 {% endif %}
 {% endblock %}

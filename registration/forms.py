@@ -6,10 +6,11 @@ from django.template.defaultfilters import floatformat
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.forms import ModelForm
+from django.utils.translation import gettext_lazy as _
 
 from .models import SavingsGoal, Contribution, WishlistItem
 
-def money_field(label, error='Enter an amount above 0', **kwargs):
+def money_field(label, error=_('Enter an amount above 0'), **kwargs):
     return forms.DecimalField(
         label=label, max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
         widget=forms.NumberInput(attrs={'inputmode': 'decimal'}),
@@ -23,7 +24,7 @@ class CreateUserForm(UserCreationForm):
     def clean_email(self):
         email = self.cleaned_data['email']
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError('An account with this email already exists')
+            raise forms.ValidationError(_('An account with this email already exists'))
         return email
 
     class Meta:
@@ -32,7 +33,7 @@ class CreateUserForm(UserCreationForm):
 
 
 class SavingsGoalForm(forms.ModelForm):
-    target_amount = money_field('Target amount (OMR)', error='Enter a target above 0')
+    target_amount = money_field(_('Target amount (OMR)'), error=_('Enter a target above 0'))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -44,23 +45,25 @@ class SavingsGoalForm(forms.ModelForm):
     def clean_target_date(self):
         target = self.cleaned_data['target_date']
         if target < date.today() and target != self.instance.target_date:
-            raise forms.ValidationError('Choose today or a later date')
+            raise forms.ValidationError(_('Choose today or a later date'))
         return target
 
     class Meta:
         model = SavingsGoal
         fields = ['name', 'category', 'target_amount', 'target_date']
+        labels = {'name': _('Name'), 'category': _('Category'), 'target_date': _('Target date')}
         widgets = {
             'target_date': forms.DateInput(attrs={'type': 'date'}),
         }
 
 # Form for making a contribution to, or withdrawal from, a savings goal
 class ContributionForm(forms.ModelForm):
-    amount = money_field('Amount (OMR)')
+    amount = money_field(_('Amount (OMR)'))
 
     class Meta:
         model = Contribution
         fields = ['savings_goal', 'transaction_type', 'amount']
+        labels = {'savings_goal': _('Savings goal'), 'transaction_type': _('Transaction type')}
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
@@ -69,10 +72,11 @@ class ContributionForm(forms.ModelForm):
             # Limit the savings goal choices to those belonging to the current user
             self.fields['savings_goal'].queryset = SavingsGoal.objects.filter(user=user)
         goal_field = self.fields['savings_goal']
-        goal_field.empty_label = 'Choose a goal'
+        goal_field.empty_label = _('Choose a goal')
         # The balance is on show while choosing, which matters most for withdrawals
         goal_field.label_from_instance = lambda goal: (
-            f"{goal.name} ({floatformat(goal.get_total_contributed(), '2g')} Omani rials saved)")
+            _('%(name)s (%(amount)s Omani rials saved)')
+            % {'name': goal.name, 'amount': floatformat(goal.get_total_contributed(), '2g')})
 
     def clean(self):
         cleaned_data = super().clean()
@@ -90,16 +94,17 @@ class ContributionForm(forms.ModelForm):
 
         if transaction_type == Contribution.WITHDRAWAL:
             if amount > saved_so_far:
-                self.add_error('amount', f"Only {floatformat(saved_so_far, '2g')} OMR is saved towards "
-                                         f"{goal.name}. Enter that much or less.")
+                self.add_error('amount', _('Only %(amount)s OMR is saved towards %(goal)s. Enter that much or less.')
+                               % {'amount': floatformat(saved_so_far, '2g'), 'goal': goal.name})
         elif saved_so_far + amount < 0:
-            self.add_error('amount', f"{goal.name} has withdrawals that need at least "
-                                     f"{floatformat(-saved_so_far, '2g')} OMR here.")
+            self.add_error('amount', _('%(goal)s has withdrawals that need at least %(amount)s OMR here.')
+                           % {'goal': goal.name, 'amount': floatformat(-saved_so_far, '2g')})
 
         if old and old.savings_goal_id != goal.pk:
             left_behind = old.savings_goal.get_total_contributed() - old.signed_amount
             if left_behind < 0:
-                self.add_error('savings_goal', f"Moving this would leave {old.savings_goal.name} below zero.")
+                self.add_error('savings_goal', _('Moving this would leave %(goal)s below zero.')
+                               % {'goal': old.savings_goal.name})
         return cleaned_data
 
 
@@ -107,7 +112,8 @@ class WishlistItemForm(forms.ModelForm):
     class Meta:
         model = WishlistItem
         fields = ['name', 'estimated_cost', 'priority', 'link', 'notes']
-        labels = {'estimated_cost': 'Estimated cost (OMR)'}
+        labels = {'name': _('Name'), 'estimated_cost': _('Estimated cost (OMR)'), 'priority': _('Priority'),
+                  'link': _('Link'), 'notes': _('Notes')}
         widgets = {
             'notes': forms.Textarea(attrs={'rows': 3}),
             'link': forms.URLInput(attrs={'placeholder': 'https://...'}),
@@ -118,17 +124,17 @@ class WishlistItemForm(forms.ModelForm):
 # saved anywhere — it only drives the live target-date suggestion in the template;
 # the user can override target_date (or any other field) before submitting.
 class StartSavingForm(forms.Form):
-    name = forms.CharField(max_length=50)
-    category = forms.ChoiceField(choices=SavingsGoal.CATEGORY_CHOICES)
-    target_amount = money_field('Target amount (OMR)', error='Enter a target above 0')
+    name = forms.CharField(max_length=50, label=_('Name'))
+    category = forms.ChoiceField(choices=SavingsGoal.CATEGORY_CHOICES, label=_('Category'))
+    target_amount = money_field(_('Target amount (OMR)'), error=_('Enter a target above 0'))
     monthly_amount = money_field(
-        'Monthly saving (OMR, optional)', required=False,
-        help_text='Sets a suggested target date, which you can change',
+        _('Monthly saving (OMR, optional)'), required=False,
+        help_text=_('Sets a suggested target date, which you can change'),
     )
-    target_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}))
+    target_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), label=_('Target date'))
 
     def clean_target_date(self):
         target = self.cleaned_data['target_date']
         if target < date.today():
-            raise forms.ValidationError('Choose today or a later date')
+            raise forms.ValidationError(_('Choose today or a later date'))
         return target

@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.db import models
 from django.db.models import Sum, Case, When, F
 from django.core.validators import MinValueValidator
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 # My models/database are here.
 
@@ -10,14 +11,14 @@ from django.contrib.auth.models import User
 
 class SavingsGoal(models.Model):
     CATEGORY_CHOICES = [
-        ('travel', 'Travel'),
-        ('emergency_fund', 'Emergency Fund'),
-        ('electronics', 'Electronics'),
-        ('education', 'Education'),
-        ('home', 'Home'),
-        ('vehicle', 'Vehicle'),
-        ('health', 'Health'),
-        ('other', 'Other'),
+        ('travel', _('Travel')),
+        ('emergency_fund', _('Emergency Fund')),
+        ('electronics', _('Electronics')),
+        ('education', _('Education')),
+        ('home', pgettext_lazy('savings category', 'Home')),
+        ('vehicle', _('Vehicle')),
+        ('health', _('Health')),
+        ('other', _('Other')),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='savings_goals')
@@ -25,6 +26,8 @@ class SavingsGoal(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
     target_amount = models.DecimalField(max_digits=10, decimal_places=2)
     target_date = models.DateField()
+    # Set once the goal has served its purpose, so spending it no longer undoes the progress
+    completed_on = models.DateField(null=True, blank=True)
 
 #just a string representation:
     def __str__(self):
@@ -32,7 +35,21 @@ class SavingsGoal(models.Model):
 
     def percentage_of_target(self, contributed):
         """Whole percent, rounded down so 99.6% never reads as funded."""
+        if self.completed_on:
+            return 100
         return int(contributed * 100 // self.target_amount) if self.target_amount > 0 else 0
+
+    def remaining(self, contributed):
+        return 0 if self.completed_on else max(0, self.target_amount - contributed)
+
+    def reached_target(self):
+        """True if the balance has been at or above the target at any point."""
+        balance = 0
+        for contribution in self.contributions.order_by('date', 'id'):
+            balance += contribution.signed_amount
+            if balance >= self.target_amount:
+                return True
+        return False
 
     def get_total_contributed(self):
         """Net amount saved towards this goal: deposits minus withdrawals."""
@@ -53,8 +70,8 @@ class Contribution(models.Model):
     DEPOSIT = 'deposit'
     WITHDRAWAL = 'withdrawal'
     TRANSACTION_TYPE_CHOICES = [
-        (DEPOSIT, 'Deposit'),
-        (WITHDRAWAL, 'Withdrawal'),
+        (DEPOSIT, _('Deposit')),
+        (WITHDRAWAL, _('Withdrawal')),
     ]
 
     savings_goal = models.ForeignKey(SavingsGoal, related_name='contributions', on_delete=models.CASCADE)
@@ -77,9 +94,9 @@ class WishlistItem(models.Model):
     PRIORITY_MEDIUM = 'medium'
     PRIORITY_HIGH = 'high'
     PRIORITY_CHOICES = [
-        (PRIORITY_LOW, 'Low'),
-        (PRIORITY_MEDIUM, 'Medium'),
-        (PRIORITY_HIGH, 'High'),
+        (PRIORITY_LOW, _('Low')),
+        (PRIORITY_MEDIUM, _('Medium')),
+        (PRIORITY_HIGH, _('High')),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='wishlist_items')

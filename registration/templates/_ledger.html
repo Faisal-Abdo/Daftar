@@ -1,17 +1,18 @@
+{% load i18n %}
 {% load currency %}
-<div class="ledger-scroll" tabindex="0" role="region" aria-label="Transaction history">
+<div class="ledger-scroll" tabindex="0" role="region" aria-label="{% trans 'Transaction history' %}">
 <table class="ledger">
     <thead>
-        <tr><th>Date</th>{% if show_goal %}<th class="goal">Goal</th>{% endif %}<th class="type">Type</th><th class="amount">Amount ({% rial %})</th><th class="row-edit"><span class="visually-hidden">Actions</span></th></tr>
+        <tr><th>{% trans "Date" %}</th>{% if show_goal %}<th class="goal">{% trans "Goal" %}</th>{% endif %}<th class="type">{% trans "Type" %}</th><th class="amount">{% trans "Amount" %} ({% rial %})</th><th class="row-edit"><span class="visually-hidden">{% trans "Actions" %}</span></th></tr>
     </thead>
     <tbody>
         {% for contribution in contributions %}
         <tr>
-            <td class="date">{{ contribution.date|date:"j M Y, H:i" }}<span class="ledger-sub">{% if show_goal %}{{ contribution.savings_goal.name }} · {% endif %}{{ contribution.get_transaction_type_display }}</span></td>
-            {% if show_goal %}<td class="goal">{{ contribution.savings_goal.name }}</td>{% endif %}
+            {% trans "j M Y, H:i" as stamp %}<td class="date">{{ contribution.date|date:stamp }}<span class="ledger-sub">{% if show_goal %}<bdi>{{ contribution.savings_goal.name }}</bdi> · {% endif %}{{ contribution.get_transaction_type_display }}</span></td>
+            {% if show_goal %}<td class="goal"><bdi>{{ contribution.savings_goal.name }}</bdi></td>{% endif %}
             <td class="type">{{ contribution.get_transaction_type_display }}</td>
-            <td class="amount num {% if contribution.transaction_type == 'withdrawal' %}negative{% else %}positive{% endif %}">{% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount|floatformat:"2g" }}</td>
-            <td class="row-edit"><a href="{% url 'edit_transaction' contribution.id %}" aria-label="Edit {{ contribution.get_transaction_type_display|lower }} of {{ contribution.amount }} Omani rials on {{ contribution.date|date:'j M Y' }}">Edit</a></td>
+            <td class="amount num {% if contribution.transaction_type == 'withdrawal' %}negative{% else %}positive{% endif %}"><bdi dir="ltr">{% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount|floatformat:"2g" }}</bdi></td>
+            <td class="row-edit"><a href="{% url 'edit_transaction' contribution.id %}" aria-label="{% blocktrans with type=contribution.get_transaction_type_display|lower amount=contribution.amount date=contribution.date|date:'j M Y' %}Edit {{ type }} of {{ amount }} Omani rials on {{ date }}{% endblocktrans %}">{% trans "Edit" %}</a></td>
         </tr>
         {% endfor %}
     </tbody>

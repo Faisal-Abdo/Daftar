@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Budgets" %} · {% trans "Daftar" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% trans "Monthly budgets" %}</h1>
+    <p>{% trans "A limit for each category that applies every month. Leave a field empty for no limit" %}</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">{% trans "Save budgets" %}</button>
+        <a href="{% url 'expenses' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</div>
+{% endblock %}

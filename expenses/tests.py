@@ -1,0 +1,199 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from registration.models import Contribution, SavingsGoal
+
+from .models import Budget, Expense
+
+
+class ExpenseTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('saver', 'saver@example.com', 'pw')
+        self.client.force_login(self.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.today = timezone.localdate()
+
+    def goal(self, saved=500, name='Trip'):
+        goal = SavingsGoal.objects.create(user=self.user, name=name, target_amount=1000,
+                                          target_date=self.today + timedelta(days=90))
+        if saved:
+            Contribution.objects.create(savings_goal=goal, amount=saved)
+        return goal
+
+    def post(self, url=None, amount='25', category='food', goal=None, spent_on=None, **extra):
+        return self.client.post(url or reverse('add_expense'), {
+            'amount': amount, 'category': category, 'spent_on': spent_on or self.today,
+            'note': '', 'goal': goal.id if goal else '', **extra})
+
+
+class LoggingTests(ExpenseTestCase):
+    def test_add_edit_delete(self):
+        self.post(amount='25.50')
+        expense = Expense.objects.get()
+        self.assertEqual((expense.user, expense.amount), (self.user, Decimal('25.50')))
+        self.post(reverse('edit_expense', args=[expense.id]), amount='30')
+        self.assertEqual(Expense.objects.get().amount, Decimal('30'))
+        url = reverse('delete_expense', args=[expense.id])
+        self.assertContains(self.client.get(url), 'Delete this expense?')
+        self.assertTrue(Expense.objects.exists())
+        self.client.post(url)
+        self.assertFalse(Expense.objects.exists())
+
+    def test_car_repairs_can_be_logged_and_budgeted(self):
+        self.client.post(reverse('budgets'), {'car_repairs': '100'})
+        self.post(amount='40', category='car_repairs')
+        rows = self.client.get(reverse('expenses')).context['summary']['categories']
+        self.assertEqual([(r['category'], r['left']) for r in rows], [('car_repairs', Decimal('60'))])
+
+    def test_bad_input_is_rejected(self):
+        self.post(amount='0')
+        self.post(amount='-4')
+        self.post(spent_on=self.today + timedelta(days=1))
+        self.post(category='')
+        self.assertFalse(Expense.objects.exists())
+
+    def test_private_to_its_owner(self):
+        self.post()
+        expense = Expense.objects.get()
+        other = User.objects.create_user('other', 'other@example.com', 'pw')
+        self.client.force_login(other, backend='django.contrib.auth.backends.ModelBackend')
+        for name in ('edit_expense', 'delete_expense'):
+            self.assertEqual(self.client.post(reverse(name, args=[expense.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('expenses')).context['summary']['total'], 0)
+        self.client.logout()
+        for url in (reverse('expenses'), reverse('add_expense'), reverse('budgets')):
+            self.assertEqual(self.client.get(url).status_code, 302)
+
+
+class MonthAndBudgetTests(ExpenseTestCase):
+    def test_month_totals_and_budget_status(self):
+        last_month = self.today.replace(day=1) - timedelta(days=1)
+        self.client.post(reverse('budgets'), {'food': '40', 'transport': '100'})
+        self.post(amount='30')
+        self.post(amount='25')
+        self.post(amount='10', category='shopping')
+        self.post(amount='99', spent_on=last_month)
+
+        summary = self.client.get(reverse('expenses')).context['summary']
+        self.assertEqual(summary['total'], Decimal('65'))
+        rows = {row['category']: row for row in summary['categories']}
+        self.assertEqual(rows['food']['over'], Decimal('15'))
+        self.assertEqual(rows['transport']['left'], Decimal('100'))
+        self.assertIsNone(rows['shopping']['limit'])
+        self.assertEqual(summary['budget'], Decimal('140'))
+        self.assertEqual(summary['budget_left'], Decimal('85'))  # shopping has no limit
+
+        older = self.client.get(reverse('expenses') + f'?month={last_month:%Y-%m}')
+        self.assertEqual(older.context['summary']['total'], Decimal('99'))
+        self.assertEqual(self.client.get(reverse('expenses') + '?month=nonsense').status_code, 200)
+
+    def test_clearing_a_budget_removes_it(self):
+        self.client.post(reverse('budgets'), {'food': '40'})
+        self.client.post(reverse('budgets'), {'food': ''})
+        self.assertFalse(Budget.objects.exists())
+
+    def test_dashboard_shows_this_month(self):
+        self.goal()
+        self.post(amount='12')
+        self.assertEqual(self.client.get(reverse('home')).context['spending']['total'], Decimal('12'))
+
+
+class PaidFromGoalTests(ExpenseTestCase):
+    def test_records_a_matching_withdrawal_and_follows_edits(self):
+        goal, other = self.goal(), self.goal(saved=100, name='Car')
+        yesterday = self.today - timedelta(days=1)
+        self.post(amount='200', goal=goal, spent_on=yesterday)
+        expense = Expense.objects.get()
+        self.assertEqual(goal.get_total_contributed(), 300)
+        self.assertEqual(timezone.localtime(expense.withdrawal.date).date(), yesterday)
+
+        url = reverse('edit_expense', args=[expense.id])
+        self.post(url, amount='500', goal=goal)  # the old 200 is available again
+        self.assertEqual(goal.get_total_contributed(), 0)
+        self.post(url, amount='80', goal=other)
+        self.assertEqual((goal.get_total_contributed(), other.get_total_contributed()), (500, 20))
+        self.post(url, amount='80')  # no longer from savings
+        self.assertEqual(other.get_total_contributed(), 100)
+        self.assertEqual(Contribution.objects.filter(transaction_type='withdrawal').count(), 0)
+
+    def test_cannot_overdraw_a_goal_or_use_someone_elses(self):
+        goal = self.goal(saved=50)
+        self.assertContains(self.post(amount='60', goal=goal), 'is saved towards Trip')
+        stranger = User.objects.create_user('other', 'other@example.com', 'pw')
+        theirs = SavingsGoal.objects.create(user=stranger, name='X', target_amount=10, target_date=self.today)
+        Contribution.objects.create(savings_goal=theirs, amount=10)
+        self.post(amount='5', goal=theirs)
+        self.assertFalse(Expense.objects.exists())
+        self.assertEqual(theirs.get_total_contributed(), 10)
+
+    def test_deleting_the_expense_returns_the_money(self):
+        goal = self.goal()
+        self.post(amount='200', goal=goal)
+        self.client.post(reverse('delete_expense', args=[Expense.objects.get().id]))
+        self.assertEqual(goal.get_total_contributed(), 500)
+
+    def test_linked_withdrawal_is_changed_through_its_expense(self):
+        goal = self.goal()
+        self.post(amount='200', goal=goal)
+        expense = Expense.objects.get()
+        for name in ('edit_transaction', 'delete_transaction'):
+            response = self.client.post(reverse(name, args=[expense.withdrawal_id]))
+            self.assertRedirects(response, reverse('edit_expense', args=[expense.id]))
+        self.assertEqual(goal.get_total_contributed(), 300)
+
+    def test_deleting_the_goal_keeps_the_expense(self):
+        goal = self.goal()
+        self.post(amount='200', goal=goal)
+        self.client.post(reverse('delete_goals'), {'goals_to_delete': [goal.id], 'confirm': '1'})
+        self.assertIsNone(Expense.objects.get().withdrawal)
+
+
+class CompletedGoalTests(ExpenseTestCase):
+    def toggle(self, goal):
+        return self.client.post(reverse('toggle_goal_completed', args=[goal.id]), follow=True)
+
+    def test_spending_a_completed_goal_keeps_its_progress(self):
+        goal, other = self.goal(saved=1000), self.goal(saved=100, name='Car')
+        goal.target_date = self.today - timedelta(days=3)
+        goal.save()
+        response = self.post(amount='900', goal=goal)
+        self.assertContains(self.client.get(response.url), 'Finished with Trip?')
+        self.toggle(goal)  # allowed after the spending, because it did reach its target
+        goal.refresh_from_db()
+        self.assertEqual(goal.completed_on, self.today)
+        self.assertEqual(goal.percentage_of_target(goal.get_total_contributed()), 100)
+
+        home = self.client.get(reverse('home')).context
+        self.assertEqual(home['total_saved'], 200)  # the money really left
+        self.assertEqual((home['overall_percentage'], home['goal_count']), (10, 1))  # only the open goal
+        self.assertEqual(home['upcoming_goal']['goal'], other)
+        self.assertEqual(home['also_overdue'], [])
+        row = next(r for r in self.client.get(reverse('progress')).context['progress_data'] if r['goal'] == goal)
+        self.assertEqual((row['progress_percentage'], row['remaining_amount']), (100, 0))
+
+        self.toggle(goal)  # reopen
+        goal.refresh_from_db()
+        self.assertIsNone(goal.completed_on)
+        self.assertEqual(goal.percentage_of_target(goal.get_total_contributed()), 10)
+
+    def test_only_a_goal_that_reached_its_target_can_be_completed(self):
+        goal = self.goal(saved=999)
+        self.assertNotContains(self.client.get(reverse('goal_details', args=[goal.id])), 'Mark as completed')
+        self.assertContains(self.toggle(goal), 'has not reached its target')
+        goal.refresh_from_db()
+        self.assertIsNone(goal.completed_on)
+
+    def test_only_the_owner_can_complete_it(self):
+        goal = self.goal(saved=1000)
+        other = User.objects.create_user('other', 'other@example.com', 'pw')
+        self.client.force_login(other, backend='django.contrib.auth.backends.ModelBackend')
+        url = reverse('toggle_goal_completed', args=[goal.id])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.post(url).status_code, 302)
+        goal.refresh_from_db()
+        self.assertIsNone(goal.completed_on)

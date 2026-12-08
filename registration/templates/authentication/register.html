@@ -1,14 +1,16 @@
+{% load i18n %}
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as BIDI %}
+<html lang="{{ LANGUAGE_CODE|slice:":2" }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
     <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign up · Savings Tracker</title>
+    <title>{% trans "Sign up" %} · {% trans "Daftar" %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'registration/css/style.css' %}">
 </head>
 <body>
@@ -16,38 +18,39 @@
         {% include '_auth_cover.html' %}
         <main class="auth-main">
             <div class="auth-form">
-                <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
-                <h1>Create your account</h1>
+                <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                <h1>{% trans "Create your account" %}</h1>
 
                 {{ form.non_field_errors }}
 
                 <form method="POST" action="">
                     {% csrf_token %}
                     <div class="field">
-                        <label for="{{ form.username.id_for_label }}">Username</label>
+                        <label for="{{ form.username.id_for_label }}">{% trans "Username" %}</label>
                         {{ form.username }}
                         {{ form.username.errors }}
                     </div>
                     <div class="field">
-                        <label for="{{ form.email.id_for_label }}">Email</label>
+                        <label for="{{ form.email.id_for_label }}">{% trans "Email" %}</label>
                         {{ form.email }}
                         {{ form.email.errors }}
                     </div>
                     <div class="field">
-                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        <label for="{{ form.password1.id_for_label }}">{% trans "Password" %}</label>
                         {{ form.password1 }}
-                        <span class="help" id="{{ form.password1.auto_id }}_helptext">At least 8 characters, not all numbers, and not a common password</span>
+                        <span class="help" id="{{ form.password1.auto_id }}_helptext">{% trans "At least 8 characters, not all numbers, and not a common password" %}</span>
                         {{ form.password1.errors }}
                     </div>
                     <div class="field">
-                        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                        <label for="{{ form.password2.id_for_label }}">{% trans "Confirm password" %}</label>
                         {{ form.password2 }}
                         {{ form.password2.errors }}
                     </div>
-                    <button type="submit" class="btn btn-block">Create account</button>
+                    <button type="submit" class="btn btn-block">{% trans "Create account" %}</button>
                 </form>
 
-                <div class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></div>
+                <div class="auth-switch">{% trans "Already have an account?" %} <a href="{% url 'login' %}">{% trans "Log in" %}</a></div>
+                {% include '_language.html' %}
                 {% include '_rights.html' %}
             </div>
         </main>

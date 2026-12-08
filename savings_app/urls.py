@@ -20,6 +20,8 @@ from django.shortcuts import redirect
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('i18n/', include('django.conf.urls.i18n')),
     path('', lambda request: redirect('login/', permanent=True)),
     path('', include('registration.urls')),
+    path('', include('expenses.urls')),
 ]

@@ -1,14 +1,16 @@
+{% load i18n %}
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as BIDI %}
+<html lang="{{ LANGUAGE_CODE|slice:":2" }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
     <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log in · Savings Tracker</title>
+    <title>{% trans "Log in" %} · {% trans "Daftar" %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'registration/css/style.css' %}">
 </head>
 <body>
@@ -16,8 +18,8 @@
         {% include '_auth_cover.html' %}
         <main class="auth-main">
             <div class="auth-form">
-                <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
-                <h1>Log in</h1>
+                <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                <h1>{% trans "Log in" %}</h1>
 
                 {% for message in messages %}
                     <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
@@ -26,19 +28,20 @@
                 <form method="POST" action="">
                     {% csrf_token %}
                     <p>
-                        <label for="id_email">Email</label>
+                        <label for="id_email">{% trans "Email" %}</label>
                         <input type="email" name="email" id="id_email" autocomplete="email" value="{{ email }}" required>
                     </p>
                     <p>
-                        <label for="id_password">Password</label>
+                        <label for="id_password">{% trans "Password" %}</label>
                         <input type="password" name="password" id="id_password" autocomplete="current-password" required>
                     </p>
-                    <button type="submit" class="btn btn-block">Log in</button>
+                    <button type="submit" class="btn btn-block">{% trans "Log in" %}</button>
                 </form>
 
-                <div class="auth-switch"><a href="{% url 'password_reset' %}">Forgot your password?</a></div>
+                <div class="auth-switch"><a href="{% url 'password_reset' %}">{% trans "Forgot your password?" %}</a></div>
 
-                <div class="auth-switch">No account yet? <a href="{% url 'register' %}">Sign up</a></div>
+                <div class="auth-switch">{% trans "No account yet?" %} <a href="{% url 'register' %}">{% trans "Sign up" %}</a></div>
+                {% include '_language.html' %}
                 {% include '_rights.html' %}
             </div>
         </main>

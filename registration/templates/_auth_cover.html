@@ -1,18 +1,19 @@
+{% load i18n %}
 {% load currency %}
         <div class="auth-cover">
-            <h2>Save toward goals in rial, one deposit at a time</h2>
+            <h2>{% trans "Track what you spend and save, in rial" %}</h2>
             <div class="auth-preview">
-                <div class="preview-heading">Example goals <span>{% rial %}</span></div>
+                <div class="preview-heading">{% trans "Example goals" %} <span>{% rial %}</span></div>
                 <div>
-                    <div class="preview-line"><span>Japan trip</span><span class="num">1,250.00 / 1,800.00</span></div>
+                    <div class="preview-line"><span>{% trans "Japan trip" %}</span><bdi class="num" dir="ltr">1,250.00 / 1,800.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 69%;"></div></div>
                 </div>
                 <div>
-                    <div class="preview-line"><span>Emergency fund</span><span class="num">900.00 / 3,000.00</span></div>
+                    <div class="preview-line"><span>{% trans "Emergency fund" %}</span><bdi class="num" dir="ltr">900.00 / 3,000.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 30%;"></div></div>
                 </div>
                 <div>
-                    <div class="preview-line"><span>New laptop</span><span class="num">650.00 / 650.00</span></div>
+                    <div class="preview-line"><span>{% trans "New laptop" %}</span><bdi class="num" dir="ltr">650.00 / 650.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div>
                 </div>
             </div>

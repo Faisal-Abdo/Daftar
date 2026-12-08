@@ -1,19 +1,20 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Start Saving · {{ item.name }} · Savings Tracker{% endblock %}
+{% block title %}{% trans "Start saving" %} · {{ item.name }} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1>Start saving for {{ item.name }}</h1>
-    <p>Add a monthly amount to get a suggested target date, then adjust anything before you create the goal</p>
+    <h1>{% blocktrans with name=item.name %}Start saving for <bdi>{{ name }}</bdi>{% endblocktrans %}</h1>
+    <p>{% trans "Add a monthly amount to get a suggested target date, then adjust anything before you create the goal" %}</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
         {% include '_form_fields.html' %}
-        <button type="submit" class="btn">Create savings goal</button>
-        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn">{% trans "Create savings goal" %}</button>
+        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
     </form>
 </div>
 

@@ -1,4 +1,4 @@
-/* Savings Tracker — shared design system
+/* Daftar — shared design system
    World: a bank passbook. Neutral paper, ruled rows, columns of figures,
    one green cover. Signature: progress bars notched at 25, 50 and 75%. */
 
@@ -18,8 +18,8 @@
     --negative: #b91c1c;
     --negative-wash: #fdf2f2;
     --on-accent-2: rgba(255, 255, 255, .76);
-    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --sans: "IBM Plex Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", "IBM Plex Sans Arabic", ui-monospace, "SFMono-Regular", Menlo, monospace;
     --radius-xs: 4px;
     --radius-sm: 8px;
     --radius: 12px;
@@ -67,7 +67,7 @@ p { text-wrap: pretty; }
 .skip-link {
     position: fixed;
     top: 8px;
-    left: 8px;
+    inset-inline-start: 8px;
     z-index: 100;
     padding: 10px 16px;
     background: var(--surface);
@@ -91,7 +91,7 @@ p { text-wrap: pretty; }
 .unit {
     color: var(--muted);
     font-size: .75em;
-    margin-left: .35em;
+    margin-inline-start: .35em;
 }
 
 .muted { color: var(--muted); }
@@ -161,7 +161,7 @@ p { text-wrap: pretty; }
     font-weight: 500;
 }
 
-.links a.logout { margin-left: 12px; color: #dbeae1; }
+.links a.logout { margin-inline-start: 12px; color: #dbeae1; }
 .app-nav :focus-visible { outline-color: #fff; }
 
 .menu-button { display: none; }
@@ -231,7 +231,7 @@ p { text-wrap: pretty; }
     font-weight: 400;
 }
 
-.card-title .meta { margin-left: 8px; }
+.card-title .meta { margin-inline-start: 8px; }
 
 /* ---------- Buttons ---------- */
 
@@ -239,6 +239,7 @@ p { text-wrap: pretty; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     height: 44px;
     padding: 0 18px;
     background: var(--accent);
@@ -450,7 +451,7 @@ ul.errorlist {
 .check { display: inline-flex; flex-shrink: 0; margin: -14px; padding: 14px; cursor: pointer; }
 
 .row-name { font-weight: 500; }
-.row-name .meta { margin-left: 8px; }
+.row-name .meta { margin-inline-start: 8px; }
 
 .row-actions {
     display: flex;
@@ -469,7 +470,7 @@ ul.errorlist {
     display: inline-block;
     width: 6px;
     height: 6px;
-    margin-right: 4px;
+    margin-inline-end: 4px;
     border-radius: 50%;
     background: var(--line-strong);
     vertical-align: middle;
@@ -520,7 +521,7 @@ ul.errorlist {
 
 .dashboard-row {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
     gap: 20px;
     margin-bottom: 20px;
 }
@@ -553,7 +554,7 @@ ul.errorlist {
     margin-top: 8px;
     color: var(--on-accent-2);
     font-size: 12px;
-    text-align: right;
+    text-align: end;
 }
 
 .label {
@@ -608,7 +609,7 @@ ul.errorlist {
 .mini-left {
     color: var(--muted);
     font-size: 13px;
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
 }
 
@@ -622,7 +623,7 @@ ul.errorlist {
 .balance-note { margin: 12px 0 0; }
 
 .mini-pct {
-    text-align: right;
+    text-align: end;
     font-size: 13px;
 }
 
@@ -631,6 +632,52 @@ ul.errorlist {
 .welcome p { color: #dbeae1; margin: 20px 0 32px; max-width: 48ch; font-size: 17px; }
 .welcome .btn { background: var(--surface); border-color: var(--surface); color: var(--accent-dark); }
 .welcome .btn:hover { background: var(--raised); }
+
+/* ---------- Language switch ---------- */
+
+.language-switch button {
+    height: 32px;
+    padding: 0 12px;
+    background: none;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.links .language-switch { margin-inline-start: 4px; }
+.links .language-switch button { border-color: rgba(255, 255, 255, .32); color: #dbeae1; }
+.links .language-switch button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.auth-form .language-switch { margin-top: 24px; }
+
+/* ---------- Spending and budgets ---------- */
+
+.spending-card .figure { font-size: 32px; }
+.spending-link { display: inline-block; margin-top: 16px; font-size: 14px; }
+.welcome + .spending-card { margin-top: 20px; }
+
+.month-nav { display: flex; gap: 8px; margin: -16px 0 16px; }
+.page > .cover + .card { margin-top: 20px; }
+.figure .unit-after { font-size: 16px; margin-inline-start: 8px; }
+.cover a { color: #fff; }
+
+.category-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 168px 96px;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.category-status { color: var(--muted); font-size: 13px; text-align: end; }
+.category-status.negative { color: var(--negative); }
+.category-spent { text-align: end; }
+.progress-track.over .progress-fill { background: var(--negative); }
+.from-goal { display: block; }
 
 /* ---------- Stats ---------- */
 
@@ -652,7 +699,8 @@ ul.errorlist {
 .chart {
     position: relative;
     height: 280px;
-    margin: 8px 0 32px 56px;
+    margin-block: 8px 32px;
+    margin-inline: 56px 0;
 }
 
 .chart svg {
@@ -684,9 +732,9 @@ ul.errorlist {
     white-space: nowrap;
 }
 
-.chart-y { right: calc(100% + 8px); transform: translateY(-50%); }
+.chart-y { inset-inline-end: calc(100% + 8px); transform: translateY(-50%); }
 .chart-x { top: calc(100% + 8px); transform: translateX(-50%); }
-.chart-now { right: 0; transform: translateY(-100%); color: var(--text); padding-bottom: 4px; }
+.chart-now { inset-inline-end: 0; transform: translateY(-100%); color: var(--text); padding-bottom: 4px; }
 
 .chart-point {
     position: absolute;
@@ -712,7 +760,7 @@ ul.errorlist {
     display: inline-block;
     width: 8px;
     height: 8px;
-    margin-right: 6px;
+    margin-inline-end: 6px;
     border-radius: 50%;
     background: var(--accent);
 }
@@ -732,27 +780,28 @@ ul.errorlist {
     color: var(--muted);
     font-size: 12px;
     font-weight: 400;
-    text-align: left;
+    text-align: start;
 }
 
 .ledger th,
 .ledger td {
     height: 40px;
-    padding: 0 16px 0 0;
+    padding-block: 0;
+    padding-inline: 0 16px;
     border-bottom: 1px solid var(--line);
 }
 
 .ledger th { height: 32px; }
 
 .ledger .amount {
-    padding-right: 0;
-    text-align: right;
+    padding-inline-end: 0;
+    text-align: end;
     white-space: nowrap;
 }
 
 .ledger .date { white-space: nowrap; color: var(--text-2); }
 .ledger-sub { display: none; }
-.ledger .row-edit { width: 1%; padding: 0 0 0 16px; text-align: right; }
+.ledger .row-edit { width: 1%; padding-block: 0; padding-inline: 16px 0; text-align: end; }
 .ledger .row-edit a { display: inline-block; padding: 8px 0; font-size: 13px; }
 
 .visually-hidden {
@@ -842,7 +891,7 @@ ul.errorlist {
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 760px) {
+@media (max-width: 1040px) {
     .app-nav-inner { flex-wrap: wrap; padding: 0 16px; }
 
     .menu-button {
@@ -869,8 +918,17 @@ ul.errorlist {
 
     .links.open { display: flex; }
     .links a { height: 44px; }
-    .links a.logout { margin-left: 0; }
+    .links a.logout { margin-inline-start: 0; }
+    .links .language-switch { margin: 4px 0 0; }
+    .links .language-switch button { width: 100%; height: 44px; }
+}
 
+@media (max-width: 980px) {
+    .dashboard-row { grid-template-columns: 1fr 1fr; }
+    .dashboard-row .cover { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
     .page { padding: 32px 16px 56px; }
     .card { padding: 20px; }
     .dashboard-header { align-items: flex-start; flex-direction: column; }
@@ -889,6 +947,11 @@ ul.errorlist {
     }
 
     .mini-row .progress-track { grid-column: 1 / -1; order: 1; }
+
+    .category-row { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; }
+    .category-row .progress-track, .category-row .no-bar { grid-column: 1 / -1; order: 1; }
+    .category-row .category-status { grid-column: 1 / -1; order: 2; text-align: start; }
+    .category-row .no-bar { display: none; }
     .mini-name { padding: 8px 0; }
     .card-title a { display: inline-block; padding: 8px 0; }
     .filter-bar .btn { height: 44px; }
@@ -900,7 +963,7 @@ ul.errorlist {
 
     .stats { grid-template-columns: repeat(2, 1fr); }
 
-    .chart { height: 200px; margin-left: 48px; }
+    .chart { height: 200px; margin-inline-start: 48px; }
     .chart-x:not(.chart-x-edge) { display: none; }
 
     .ledger { font-size: 13px; }
@@ -908,9 +971,9 @@ ul.errorlist {
     /* Goal and type move under the date so the amount always fits */
     .ledger .goal, .ledger .type { display: none; }
     .ledger-sub { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    .ledger th, .ledger td { padding-right: 8px; }
-    .ledger .amount { padding-right: 0; }
-    .ledger .row-edit { padding: 0 0 0 12px; }
+    .ledger th, .ledger td { padding-inline-end: 8px; }
+    .ledger .amount { padding-inline-end: 0; }
+    .ledger .row-edit { padding-block: 0; padding-inline: 12px 0; }
     .ledger .row-edit a { padding: 12px 0; min-width: 32px; }
     .ledger-scroll { margin: 0 -4px; padding: 0 4px; }
 
@@ -931,3 +994,22 @@ ul.errorlist {
     .btn, .links a { transition: none; }
     .btn:active { transform: none; }
 }
+
+/* ---------- Right to left (Arabic) ---------- */
+
+/* Arabic letters join, so tracking breaks words; marks need more line height */
+[lang="ar"] * { letter-spacing: 0 !important; }
+[lang="ar"] body { line-height: 1.7; }
+[lang="ar"] h1, [lang="ar"] h2 { line-height: 1.35; }
+
+/* Time runs right to left: mirror the drawing, which holds no text */
+[dir="rtl"] .chart svg { transform: scaleX(-1); }
+[dir="rtl"] .chart-x { transform: translateX(50%); }
+[dir="rtl"] .chart-point { transform: translate(50%, -50%); }
+
+[dir="rtl"] .flip { display: inline-block; transform: scaleX(-1); }
+
+/* Addresses and numbers read left to right, but sit with the other fields */
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="number"] { direction: ltr; text-align: right; }

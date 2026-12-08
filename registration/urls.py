@@ -10,6 +10,7 @@ urlpatterns = [
     path('create-goal/', views.manage_savings_goal, name='manage_savings_goal'),
     path('manage-goal/<int:goal_id>/', views.manage_savings_goal, name='manage_savings_goal'), #the parameter(goal_id) name matches the view function
     path('delete-goals/', views.delete_goals, name='delete_goals'),
+    path('goal-details/<int:goal_id>/completed/', views.toggle_goal_completed, name='toggle_goal_completed'),
     path('contribute/', views.contribute, name='contribute'),
     path('transaction/<int:transaction_id>/', views.edit_transaction, name='edit_transaction'),
     path('transaction/<int:transaction_id>/delete/', views.delete_transaction, name='delete_transaction'),

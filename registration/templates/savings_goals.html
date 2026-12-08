@@ -1,48 +1,49 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}Manage Savings Goals · Savings Tracker{% endblock %}
+{% block title %}{% trans "Manage Savings Goals" %} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1>{% if goal %}Edit goal{% else %}Create savings goal{% endif %}</h1>
-    <p>Set a target amount in {% rial %} and the date you want it by</p>
+    <h1>{% if goal %}{% trans "Edit goal" %}{% else %}{% trans "Create savings goal" %}{% endif %}</h1>
+    {% rial as currency %}<p>{% blocktrans %}Set a target amount in {{ currency }} and the date you want it by{% endblocktrans %}</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
         {% include '_form_fields.html' %}
-        <button type="submit" class="btn">{% if goal %}Update goal{% else %}Create goal{% endif %}</button>
-        {% if goal %}<a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Cancel editing</a>{% endif %}
+        <button type="submit" class="btn">{% if goal %}{% trans "Update goal" %}{% else %}{% trans "Create goal" %}{% endif %}</button>
+        {% if goal %}<a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">{% trans "Cancel editing" %}</a>{% endif %}
     </form>
 </div>
 
 <div class="card">
-    <h2 class="card-title">Your goals</h2>
+    <h2 class="card-title">{% trans "Your goals" %}</h2>
     <form method="get" class="filter-bar">
         <div>
-            <label for="filter-category">Category</label>
+            <label for="filter-category">{% trans "Category" %}</label>
             <select id="filter-category" name="category">
-                <option value="">All categories</option>
+                <option value="">{% trans "All categories" %}</option>
                 {% for value, label in category_choices %}
                 <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="filter-sort">Sort by</label>
+            <label for="filter-sort">{% trans "Sort by" %}</label>
             <select id="filter-sort" name="sort">
-                <option value="" {% if not sort_by %}selected{% endif %}>Default</option>
-                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
-                <option value="target_date" {% if sort_by == 'target_date' %}selected{% endif %}>Target date (soonest)</option>
-                <option value="progress_desc" {% if sort_by == 'progress_desc' %}selected{% endif %}>Progress (highest first)</option>
-                <option value="progress_asc" {% if sort_by == 'progress_asc' %}selected{% endif %}>Progress (lowest first)</option>
+                <option value="" {% if not sort_by %}selected{% endif %}>{% trans "Default" %}</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>{% trans "Name (A–Z)" %}</option>
+                <option value="target_date" {% if sort_by == 'target_date' %}selected{% endif %}>{% trans "Target date (soonest)" %}</option>
+                <option value="progress_desc" {% if sort_by == 'progress_desc' %}selected{% endif %}>{% trans "Progress (highest first)" %}</option>
+                <option value="progress_asc" {% if sort_by == 'progress_asc' %}selected{% endif %}>{% trans "Progress (lowest first)" %}</option>
             </select>
         </div>
-        <button type="submit" class="btn btn-secondary">Apply</button>
+        <button type="submit" class="btn btn-secondary">{% trans "Apply" %}</button>
         {% if selected_category or sort_by %}
-        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Clear filters</a>
+        <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">{% trans "Clear filters" %}</a>
         {% endif %}
     </form>
     <form method="post" action="{% url 'delete_goals' %}">
@@ -52,32 +53,32 @@
                 {% for goal in goals %}
                 <li class="row">
                     <div class="row-main">
-                        <label class="check"><input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="Select {{ goal.name }}"></label>
+                        <label class="check"><input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="{% blocktrans with name=goal.name %}Select {{ name }}{% endblocktrans %}"></label>
                         <div>
-                            <div class="row-name">{{ goal.name }}<span class="meta">{{ goal.get_category_display }}</span></div>
-                            <div class="meta">{% rial %} {{ goal.target_amount|floatformat:"2g" }} by {{ goal.target_date|date:"j M Y" }} · {{ goal.progress_percentage }}% funded</div>
+                            <div class="row-name"><bdi>{{ goal.name }}</bdi><span class="meta">{{ goal.get_category_display }}</span></div>
+                            <div class="meta">{% blocktrans with amount=goal.target_amount|money date=goal.target_date|date:"j M Y" %}{{ amount }} by {{ date }}{% endblocktrans %} · {% if goal.completed_on %}{% trans "Completed" %}{% else %}{% blocktrans with percentage=goal.progress_percentage %}{{ percentage }}% funded{% endblocktrans %}{% endif %}</div>
                         </div>
                     </div>
                     <div class="row-actions">
-                        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="Add money to {{ goal.name }}">Add money</a>
-                        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm" aria-label="Edit {{ goal.name }}">Edit</a>
-                        <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="Details of {{ goal.name }}">Details</a>
+                        {% if not goal.completed_on %}<a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Add money to {{ name }}{% endblocktrans %}">{% trans "Add money" %}</a>{% endif %}
+                        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Edit {{ name }}{% endblocktrans %}">{% trans "Edit" %}</a>
+                        <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
                     </div>
                 </li>
                 {% endfor %}
             </ul>
             <div class="rows-footer">
-                <p class="help">Deleting a goal also deletes its transaction history.</p>
-                <button type="submit" class="btn btn-danger">Delete selected goals</button>
+                <p class="help">{% trans "Deleting a goal also deletes its transaction history." %}</p>
+                <button type="submit" class="btn btn-danger">{% trans "Delete selected goals" %}</button>
             </div>
         {% else %}
-            <div class="empty-state">{% if selected_category %}No goals match this filter{% else %}No savings goals yet{% endif %}</div>
+            <div class="empty-state">{% if selected_category %}{% trans "No goals match this filter" %}{% else %}{% trans "No savings goals yet" %}{% endif %}</div>
         {% endif %}
     </form>
 </div>
 
 <div class="page-actions">
-    <a href="{% url 'contribute' %}" class="btn btn-secondary">Add a transaction</a>
-    <a href="{% url 'progress' %}" class="btn btn-secondary">Track progress</a>
+    <a href="{% url 'contribute' %}" class="btn btn-secondary">{% trans "Add a transaction" %}</a>
+    <a href="{% url 'progress' %}" class="btn btn-secondary">{% trans "Track progress" %}</a>
 </div>
 {% endblock %}

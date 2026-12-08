@@ -1,8 +1,8 @@
-# Savings App Django
+# Daftar
 
 ## Project Description
 
-This is a Django-based savings application that allows users to manage their savings goals. Users can create, update, and delete savings goals, make contributions to these goals, and track the progress of their savings.
+Daftar (دفتر, a ledger notebook) is a Django app for tracking spending and savings in Omani rial. Users log expenses against monthly budgets, set savings goals, make contributions to them and track their progress.
 
 ## Features
 
@@ -10,6 +10,9 @@ This is a Django-based savings application that allows users to manage their sav
 - Create, update, and delete savings goals
 - Make contributions to savings goals
 - Track progress of savings goals
+- Log expenses by category and set monthly budgets
+- Pay an expense from a savings goal
+- English and Arabic (right to left), with a switch on every page
 
 ## Prerequisites
 
@@ -26,8 +29,8 @@ Before you begin, ensure you have met the following requirements:
 First, clone the repository to your local machine:
 
 
-git clone https://github.com/Faisal-Abdo/Savings_App_Django.git <br>
-cd Savings_App_Django
+git clone https://github.com/Faisal-Abdo/Daftar.git <br>
+cd Daftar
 
 ### 2. Create a Virtual Environment
 Create a virtual environment to manage project dependencies: <br>
@@ -54,6 +57,11 @@ python -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50
 Run the following commands to set up the database:<br>
 python manage.py makemigrations <br>
 python manage.py migrate
+
+### Translations
+Arabic text lives in `locale/ar/LC_MESSAGES/django.po`. After adding or changing messages, with GNU gettext installed:<br>
+django-admin makemessages -l ar <br>
+django-admin compilemessages
 
 ### 7. Run the Development Server
 Start the Django development server: <br>

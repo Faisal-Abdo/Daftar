@@ -1,20 +1,22 @@
+{% load i18n %}
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as BIDI %}
+<html lang="{{ LANGUAGE_CODE|slice:":2" }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
     <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Something went wrong · Savings Tracker</title>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>{% trans "Something went wrong" %} · {% trans "Daftar" %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'registration/css/style.css' %}">
 </head>
 <body>
     <main class="page">
         <div class="welcome">
-            <h1>Something went wrong</h1>
-            <p>Your records are safe. Try again in a moment</p>
-            <a href="/home/" class="btn">Go to your dashboard</a>
+            <h1>{% trans "Something went wrong" %}</h1>
+            <p>{% trans "Your records are safe. Try again in a moment" %}</p>
+            <a href="/home/" class="btn">{% trans "Go to your dashboard" %}</a>
         </div>
     </main>
 </body>

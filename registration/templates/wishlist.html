@@ -1,47 +1,48 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}Wishlist · Savings Tracker{% endblock %}
+{% block title %}{% trans "Wishlist" %} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-    <h1>{% if form.instance.pk %}Edit wishlist item{% else %}Add to wishlist{% endif %}</h1>
-    <p>Note what you want now and turn it into a savings goal when you're ready</p>
+    <h1>{% if form.instance.pk %}{% trans "Edit wishlist item" %}{% else %}{% trans "Add to wishlist" %}{% endif %}</h1>
+    <p>{% trans "Note what you want now and turn it into a savings goal when you're ready" %}</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
         {% include '_form_fields.html' %}
-        <button type="submit" class="btn">{% if form.instance.pk %}Update item{% else %}Add item{% endif %}</button>
-        {% if item %}<a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Cancel editing</a>{% endif %}
+        <button type="submit" class="btn">{% if form.instance.pk %}{% trans "Update item" %}{% else %}{% trans "Add item" %}{% endif %}</button>
+        {% if item %}<a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">{% trans "Cancel editing" %}</a>{% endif %}
     </form>
 </div>
 
 <div class="card">
-    <h2 class="card-title">Your wishlist</h2>
+    <h2 class="card-title">{% trans "Your wishlist" %}</h2>
     <form method="get" class="filter-bar">
         <div>
-            <label for="filter-priority">Priority</label>
+            <label for="filter-priority">{% trans "Priority" %}</label>
             <select id="filter-priority" name="priority">
-                <option value="">All priorities</option>
+                <option value="">{% trans "All priorities" %}</option>
                 {% for value, label in priority_choices %}
                 <option value="{{ value }}" {% if value == selected_priority %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
         <div>
-            <label for="filter-sort">Sort by</label>
+            <label for="filter-sort">{% trans "Sort by" %}</label>
             <select id="filter-sort" name="sort">
-                <option value="" {% if not sort_by %}selected{% endif %}>Priority (default)</option>
-                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
-                <option value="cost_desc" {% if sort_by == 'cost_desc' %}selected{% endif %}>Cost (highest first)</option>
-                <option value="cost_asc" {% if sort_by == 'cost_asc' %}selected{% endif %}>Cost (lowest first)</option>
+                <option value="" {% if not sort_by %}selected{% endif %}>{% trans "Priority (default)" %}</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>{% trans "Name (A–Z)" %}</option>
+                <option value="cost_desc" {% if sort_by == 'cost_desc' %}selected{% endif %}>{% trans "Cost (highest first)" %}</option>
+                <option value="cost_asc" {% if sort_by == 'cost_asc' %}selected{% endif %}>{% trans "Cost (lowest first)" %}</option>
             </select>
         </div>
-        <button type="submit" class="btn btn-secondary">Apply</button>
+        <button type="submit" class="btn btn-secondary">{% trans "Apply" %}</button>
         {% if selected_priority or sort_by %}
-        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Clear filters</a>
+        <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">{% trans "Clear filters" %}</a>
         {% endif %}
     </form>
     {% if items %}
@@ -51,41 +52,41 @@
             {% for item in items %}
             <li class="row{% if item.is_achieved %} row-achieved{% endif %}">
                 <div class="row-main">
-                    <label class="check"><input type="checkbox" name="items_to_delete" value="{{ item.id }}" form="delete-items" aria-label="Select {{ item.name }}"></label>
+                    <label class="check"><input type="checkbox" name="items_to_delete" value="{{ item.id }}" form="delete-items" aria-label="{% blocktrans with name=item.name %}Select {{ name }}{% endblocktrans %}"></label>
                     <div>
                         <div class="row-name">
-                            <span class="row-title">{{ item.name }}</span>
-                            <span class="meta priority priority-{{ item.priority }}">{{ item.get_priority_display }} priority</span>
-                            {% if item.is_achieved %}<span class="meta">Achieved</span>{% endif %}
+                            <span class="row-title"><bdi>{{ item.name }}</bdi></span>
+                            <span class="meta priority priority-{{ item.priority }}">{% blocktrans with level=item.get_priority_display %}{{ level }} priority{% endblocktrans %}</span>
+                            {% if item.is_achieved %}<span class="meta">{% trans "Achieved" %}</span>{% endif %}
                         </div>
                         <div class="meta">
-                            {% if item.estimated_cost is not None %}About {% rial %} {{ item.estimated_cost|floatformat:"2g" }}{% else %}No estimated cost{% endif %}
-                            {% if item.link %} · <a href="{{ item.link }}" target="_blank" rel="noopener">View item</a>{% endif %}
+                            {% if item.estimated_cost is not None %}{% blocktrans with amount=item.estimated_cost|money %}About {{ amount }}{% endblocktrans %}{% else %}{% trans "No estimated cost" %}{% endif %}
+                            {% if item.link %} · <a href="{{ item.link }}" target="_blank" rel="noopener">{% trans "View item" %}</a>{% endif %}
                         </div>
-                        {% if item.notes %}<div class="meta">{{ item.notes }}</div>{% endif %}
+                        {% if item.notes %}<div class="meta"><bdi>{{ item.notes }}</bdi></div>{% endif %}
                         {% if item.linked_goal %}
-                            <div class="meta">{% if item.goal_funded %}Funded{% else %}Saving in progress{% endif %}: <a href="{% url 'goal_details' item.linked_goal.id %}">{{ item.linked_goal.name }}</a></div>
+                            <div class="meta">{% if item.linked_goal.completed_on %}{% trans "Completed" %}{% elif item.goal_funded %}{% trans "Funded" %}{% else %}{% trans "Saving in progress" %}{% endif %}: <a href="{% url 'goal_details' item.linked_goal.id %}"><bdi>{{ item.linked_goal.name }}</bdi></a></div>
                         {% endif %}
                     </div>
                 </div>
                 <div class="row-actions">
-                    <a href="{% url 'manage_wishlist' item.id %}" class="btn btn-secondary btn-sm" aria-label="Edit {{ item.name }}">Edit</a>
+                    <a href="{% url 'manage_wishlist' item.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=item.name %}Edit {{ name }}{% endblocktrans %}">{% trans "Edit" %}</a>
                     <form method="post" action="{% url 'toggle_wishlist_achieved' item.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-secondary btn-sm" aria-label="{% if item.is_achieved %}Mark unachieved{% else %}Mark achieved{% endif %}: {{ item.name }}">{% if item.is_achieved %}Mark unachieved{% else %}Mark achieved{% endif %}</button>
+                        <button type="submit" class="btn btn-secondary btn-sm" aria-label="{% if item.is_achieved %}{% trans "Mark unachieved" %}{% else %}{% trans "Mark achieved" %}{% endif %}: {{ item.name }}">{% if item.is_achieved %}{% trans "Mark unachieved" %}{% else %}{% trans "Mark achieved" %}{% endif %}</button>
                     </form>
                     {% if not item.linked_goal and not item.is_achieved %}
-                    <a href="{% url 'start_saving_for_wishlist_item' item.id %}" class="btn btn-sm" aria-label="Start saving for {{ item.name }}">Start saving</a>
+                    <a href="{% url 'start_saving_for_wishlist_item' item.id %}" class="btn btn-sm" aria-label="{% blocktrans with name=item.name %}Start saving for {{ name }}{% endblocktrans %}">{% trans "Start saving" %}</a>
                     {% endif %}
                 </div>
             </li>
             {% endfor %}
         </ul>
         <div class="rows-footer">
-            <button type="submit" class="btn btn-danger" form="delete-items">Delete selected items</button>
+            <button type="submit" class="btn btn-danger" form="delete-items">{% trans "Delete selected items" %}</button>
         </div>
     {% else %}
-        <div class="empty-state">{% if selected_priority %}No wishlist items match this filter{% else %}Nothing on your wishlist yet{% endif %}</div>
+        <div class="empty-state">{% if selected_priority %}{% trans "No wishlist items match this filter" %}{% else %}{% trans "Nothing on your wishlist yet" %}{% endif %}</div>
     {% endif %}
 </div>
 {% endblock %}

@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load currency %}
 
-{% block title %}{{ heading }} · Savings Tracker{% endblock %}
+{% block title %}{{ heading }} · {% trans "Daftar" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -24,7 +25,7 @@
         {% csrf_token %}
         {% for field, value in hidden %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
         {% if button %}<button type="submit" class="btn btn-danger">{{ button }}</button>{% endif %}
-        <a href="{{ cancel_url }}" class="btn btn-secondary">{% if button %}Cancel{% else %}Back{% endif %}</a>
+        <a href="{{ cancel_url }}" class="btn btn-secondary">{% if button %}{% trans "Cancel" %}{% else %}{% trans "Back" %}{% endif %}</a>
     </form>
 </div>
 {% endblock %}
