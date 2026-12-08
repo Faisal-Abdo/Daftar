@@ -21,6 +21,7 @@
 
 <div class="card">
     <h2 class="card-title">{% trans "Your goals" %}</h2>
+    {% if goals or selected_category %}
     <form method="get" class="filter-bar">
         <div>
             <label for="filter-category">{% trans "Category" %}</label>
@@ -46,6 +47,7 @@
         <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">{% trans "Clear filters" %}</a>
         {% endif %}
     </form>
+    {% endif %}
     <form method="post" action="{% url 'delete_goals' %}">
         {% csrf_token %}
         {% if goals %}
@@ -77,8 +79,10 @@
     </form>
 </div>
 
+{% if goals %}
 <div class="page-actions">
     <a href="{% url 'contribute' %}" class="btn btn-secondary">{% trans "Add a transaction" %}</a>
     <a href="{% url 'progress' %}" class="btn btn-secondary">{% trans "Track progress" %}</a>
 </div>
+{% endif %}
 {% endblock %}

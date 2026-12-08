@@ -8,7 +8,11 @@
 <div class="page-header dashboard-header">
     <div>
         <h1>{% trans "Expenses" %}</h1>
-        <p>{{ summary.month|date:"F Y" }}</p>
+        <nav class="month-nav" aria-label="{% trans 'Month' %}">
+            <a href="?month={{ previous_month|date:'Y-m' }}" aria-label="{{ previous_month|date:'F Y' }}"><span class="flip" aria-hidden="true">←</span></a>
+            <span>{{ summary.month|date:"F Y" }}</span>
+            {% if next_month %}<a href="?month={{ next_month|date:'Y-m' }}" aria-label="{{ next_month|date:'F Y' }}"><span class="flip" aria-hidden="true">→</span></a>{% endif %}
+        </nav>
     </div>
     <div class="page-actions">
         <a href="{% url 'add_expense' %}" class="btn">{% trans "Add expense" %}</a>
@@ -16,14 +20,9 @@
     </div>
 </div>
 
-<nav class="month-nav" aria-label="{% trans 'Month' %}">
-    <a href="?month={{ previous_month|date:'Y-m' }}" class="btn btn-secondary btn-sm"><span class="flip" aria-hidden="true">←</span> {{ previous_month|date:"F" }}</a>
-    {% if next_month %}<a href="?month={{ next_month|date:'Y-m' }}" class="btn btn-secondary btn-sm">{{ next_month|date:"F" }} <span class="flip" aria-hidden="true">→</span></a>{% endif %}
-</nav>
-
 <div class="cover">
     <div class="label">{% blocktrans with month=summary.month|date:"F" %}Spent in {{ month }}{% endblocktrans %}</div>
-    <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span> {{ summary.total|floatformat:"2g" }}</bdi></div>
+    <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ summary.total|floatformat:"2g" }}</bdi></div>
     {% if summary.budget %}
         <div class="sub">
             {% if summary.budget_over %}{% blocktrans with amount=summary.budget_over|money total=summary.budget|money %}Over budget by {{ amount }} of {{ total }} budgeted{% endblocktrans %}{% else %}{% blocktrans with amount=summary.budget_left|money total=summary.budget|money %}{{ amount }} left of {{ total }} budgeted{% endblocktrans %}{% endif %}

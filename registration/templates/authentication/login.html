@@ -18,7 +18,10 @@
         {% include '_auth_cover.html' %}
         <main class="auth-main">
             <div class="auth-form">
-                <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                <div class="auth-top">
+                    <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                    {% include '_language.html' %}
+                </div>
                 <h1>{% trans "Log in" %}</h1>
 
                 {% for message in messages %}
@@ -41,7 +44,6 @@
                 <div class="auth-switch"><a href="{% url 'password_reset' %}">{% trans "Forgot your password?" %}</a></div>
 
                 <div class="auth-switch">{% trans "No account yet?" %} <a href="{% url 'register' %}">{% trans "Sign up" %}</a></div>
-                {% include '_language.html' %}
                 {% include '_rights.html' %}
             </div>
         </main>

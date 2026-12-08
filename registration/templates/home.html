@@ -24,7 +24,7 @@
     <div class="dashboard-row">
         <div class="cover">
             <div class="label">{% trans "Total saved" %}</div>
-            <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span> {{ total_saved|floatformat:"2g" }}</bdi></div>
+            <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ total_saved|floatformat:"2g" }}</bdi></div>
             <div class="sub">{% blocktrans count count=goal_count with percentage=overall_percentage target=total_target|money %}{{ percentage }}% funded of {{ target }} across {{ count }} open goal{% plural %}{{ percentage }}% funded of {{ target }} across {{ count }} open goals{% endblocktrans %}</div>
             <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=overall_percentage %}Overall progress {{ percentage }}%{% endblocktrans %}">
                 <div class="progress-fill" style="width: {{ overall_percentage }}%;"></div>

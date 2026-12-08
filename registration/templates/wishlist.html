@@ -21,6 +21,7 @@
 
 <div class="card">
     <h2 class="card-title">{% trans "Your wishlist" %}</h2>
+    {% if items or selected_priority %}
     <form method="get" class="filter-bar">
         <div>
             <label for="filter-priority">{% trans "Priority" %}</label>
@@ -45,6 +46,7 @@
         <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">{% trans "Clear filters" %}</a>
         {% endif %}
     </form>
+    {% endif %}
     {% if items %}
         {# Checkboxes join this form by id, so the per-item toggle forms are not nested inside it #}
         <form method="post" action="{% url 'delete_wishlist_items' %}" id="delete-items">{% csrf_token %}</form>

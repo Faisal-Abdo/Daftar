@@ -18,9 +18,11 @@
         {% include '_auth_cover.html' %}
         <main class="auth-main">
             <div class="auth-form">
-                <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                <div class="auth-top">
+                    <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                    {% include '_language.html' %}
+                </div>
                 {% block content %}{% endblock %}
-                {% include '_language.html' %}
                 {% include '_rights.html' %}
             </div>
         </main>

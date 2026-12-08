@@ -18,7 +18,10 @@
         {% include '_auth_cover.html' %}
         <main class="auth-main">
             <div class="auth-form">
-                <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                <div class="auth-top">
+                    <div class="brand">{% include '_mark.html' %}{% trans "Daftar" %}</div>
+                    {% include '_language.html' %}
+                </div>
                 <h1>{% trans "Create your account" %}</h1>
 
                 {{ form.non_field_errors }}
@@ -50,7 +53,6 @@
                 </form>
 
                 <div class="auth-switch">{% trans "Already have an account?" %} <a href="{% url 'login' %}">{% trans "Log in" %}</a></div>
-                {% include '_language.html' %}
                 {% include '_rights.html' %}
             </div>
         </main>

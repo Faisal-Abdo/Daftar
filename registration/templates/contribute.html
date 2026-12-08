@@ -23,6 +23,7 @@
     {% endif %}
 </div>
 
+{% if goals %}
 <div class="card">
     <h2 class="card-title">{% trans "Your goals" %}</h2>
     {% if goals %}
@@ -54,4 +55,5 @@
         <div class="empty-state">{% trans "No transactions yet" %}</div>
     {% endif %}
 </div>
+{% endif %}
 {% endblock %}
