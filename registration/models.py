@@ -39,7 +39,8 @@ class SavingsGoal(models.Model):
                 )
             )
         )['total']
-        return result or 0
+        # SQLite sums as floats; round so 0.10 + 0.20 - 0.30 is exactly zero
+        return round(result, 2) if result else 0
 
 # Model to represent a contribution to (or withdrawal from) a savings goal
 class Contribution(models.Model):
@@ -54,6 +55,11 @@ class Contribution(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
     transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPE_CHOICES, default=DEPOSIT)
     date = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def signed_amount(self):
+        """Effect on the goal's balance."""
+        return -self.amount if self.transaction_type == self.WITHDRAWAL else self.amount
 
     def __str__(self):
         return f"{self.get_transaction_type_display()} of {self.amount} for {self.savings_goal.name} on {self.date}"

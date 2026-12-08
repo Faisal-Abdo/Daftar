@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ heading }} · Savings Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ heading }}</h1>
+    <p>{{ consequence }}</p>
+</div>
+
+<div class="card">
+    <ul class="rows">
+        {% for name, detail in items %}
+        <li class="row">
+            <div>
+                <div class="row-name">{{ name }}</div>
+                <div class="meta">{{ detail }}</div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <form method="post" class="form-actions rows-footer">
+        {% csrf_token %}
+        {% for field, value in hidden %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+        {% if button %}<button type="submit" class="btn btn-danger">{{ button }}</button>{% endif %}
+        <a href="{{ cancel_url }}" class="btn btn-secondary">{% if button %}Cancel{% else %}Back{% endif %}</a>
+    </form>
+</div>
+{% endblock %}

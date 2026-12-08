@@ -4,24 +4,21 @@
 
 {% block content %}
 <div class="page-header">
-    <h1>{% if goal %}Edit Goal{% else %}Create Savings Goal{% endif %}</h1>
-    <p>Set a target amount and date, then track your progress as you contribute.</p>
+    <h1>{% if goal %}Edit goal{% else %}Create savings goal{% endif %}</h1>
+    <p>Set a target amount in OMR and the date you want it by</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        {% if goal %}
-            <button type="submit" class="btn">Update</button>
-        {% else %}
-            <button type="submit" class="btn">Create</button>
-        {% endif %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">{% if goal %}Update goal{% else %}Create goal{% endif %}</button>
+        {% if goal %}<a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Cancel editing</a>{% endif %}
     </form>
 </div>
 
 <div class="card">
-    <h2 class="card-title">Your Goals</h2>
+    <h2 class="card-title">Your goals</h2>
     <form method="get" class="filter-bar">
         <div>
             <label for="filter-category">Category</label>
@@ -50,38 +47,36 @@
     <form method="post" action="{% url 'delete_goals' %}">
         {% csrf_token %}
         {% if goals %}
-            <ul class="goals-grid">
+            <ul class="rows">
                 {% for goal in goals %}
-                <li class="goal-card">
-                    <div class="goal-select">
-                        <input type="checkbox" name="goals_to_delete" value="{{ goal.id }}">
+                <li class="row">
+                    <div class="row-main">
+                        <input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="Select {{ goal.name }}">
                         <div>
-                            <div class="goal-name">{{ goal.name }} <span class="badge">{{ goal.get_category_display }}</span></div>
-                            <div class="goal-meta">Target: {{ goal.target_amount }} OMR by {{ goal.target_date }} · {{ goal.progress_percentage|floatformat:0 }}% funded</div>
+                            <div class="row-name">{{ goal.name }}<span class="meta">{{ goal.get_category_display }}</span></div>
+                            <div class="meta">{{ goal.target_amount|floatformat:"2g" }} OMR by {{ goal.target_date|date:"j M Y" }} · {{ goal.progress_percentage|floatformat:0 }}% funded</div>
                         </div>
                     </div>
-                    <div class="goal-actions">
-                        <a href="{% url 'manage_savings_goal' goal.id %}">Edit</a>
-                        <a href="{% url 'goal_details' goal.id %}">Details</a>
+                    <div class="row-actions">
+                        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm">Add money</a>
+                        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm">Details</a>
                     </div>
                 </li>
                 {% endfor %}
             </ul>
-            <div style="margin-top:16px;">
-                <input type="submit" value="Delete Selected Goals" class="btn btn-danger">
+            <div class="rows-footer">
+                <p class="help">Deleting a goal also deletes its transaction history.</p>
+                <button type="submit" class="btn btn-danger">Delete selected goals</button>
             </div>
         {% else %}
-            {% if selected_category %}
-                <div class="empty-state">No goals match this filter.</div>
-            {% else %}
-                <div class="empty-state">You haven't created any savings goals yet.</div>
-            {% endif %}
+            <div class="empty-state">{% if selected_category %}No goals match this filter{% else %}No savings goals yet{% endif %}</div>
         {% endif %}
     </form>
 </div>
 
-<div style="display:flex; gap:12px; margin-top:20px;">
-    <a href="{% url 'contribute' %}" class="btn btn-secondary">Contribute to savings goals</a>
+<div class="page-actions">
+    <a href="{% url 'contribute' %}" class="btn btn-secondary">Contribute to goals</a>
     <a href="{% url 'progress' %}" class="btn btn-secondary">Track progress</a>
 </div>
 {% endblock %}

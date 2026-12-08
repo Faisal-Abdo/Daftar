@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit transaction · Savings Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Edit transaction</h1>
+    <p>{{ transaction.get_transaction_type_display }} of {{ transaction.amount|floatformat:"2g" }} OMR on {{ transaction.date|date:"j M Y, H:i" }}</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">Save changes</button>
+        <a href="{% url 'goal_details' transaction.savings_goal_id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+<div class="page-actions">
+    <a href="{% url 'delete_transaction' transaction.id %}" class="btn btn-danger">Delete transaction</a>
+</div>
+{% endblock %}

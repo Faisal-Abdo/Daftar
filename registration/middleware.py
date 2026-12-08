@@ -4,7 +4,8 @@ from datetime import datetime
 
 class FooterMiddleware(MiddlewareMixin):
     def process_response(self, request, response):
-        if 'text/html' in response.get('Content-Type', ''):
+        if (request.resolver_match and request.resolver_match.url_name == 'login'
+                and 'text/html' in response.get('Content-Type', '')):
             footer_html = render_to_string('footer.html', {'year': datetime.now().year})
             content = response.content.decode('utf-8')
             response.content = content.replace('</body>', f'{footer_html}</body>')

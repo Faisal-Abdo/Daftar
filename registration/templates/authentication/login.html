@@ -4,40 +4,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login · Savings Tracker</title>
+    <title>Log in · Savings Tracker</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'registration/css/style.css' %}">
 </head>
 <body>
     <div class="auth-page">
-        <div class="auth-card">
-            <div class="auth-title">
-                <h1>Welcome back</h1>
-                <p>Log in to keep tracking your savings</p>
+        {% include '_auth_cover.html' %}
+        <main class="auth-main">
+            <div class="auth-form">
+                <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
+                <h1>Log in</h1>
+
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+                {% endfor %}
+
+                <form method="POST" action="">
+                    {% csrf_token %}
+                    <p>
+                        <label for="id_email">Email</label>
+                        <input type="email" name="email" id="id_email" autocomplete="email" value="{{ email }}" required>
+                    </p>
+                    <p>
+                        <label for="id_password">Password</label>
+                        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+                    </p>
+                    <button type="submit" class="btn btn-block">Log in</button>
+                </form>
+
+                <div class="auth-switch"><a href="{% url 'password_reset' %}">Forgot your password?</a></div>
+
+                <div class="auth-switch">No account yet? <a href="{% url 'register' %}">Sign up</a></div>
+                <p class="auth-rights">&copy; {% now "Y" %} Faisal Al Busaidi Product Line. All Rights Reserved.</p>
             </div>
-
-            {% for message in messages %}
-                <div class="alert alert-error">{{ message }}</div>
-            {% endfor %}
-
-            <form method="POST" action="">
-                {% csrf_token %}
-                <p>
-                    <label for="id_email">Email</label>
-                    <input type="email" name="email" id="id_email" placeholder="you@example.com" required>
-                </p>
-                <p>
-                    <label for="id_password">Password</label>
-                    <input type="password" name="password" id="id_password" placeholder="••••••••" required>
-                </p>
-                <input class="btn btn-block" type="submit" value="Login">
-            </form>
-
-            <div class="auth-footer">
-                Don't have an account? <a href="{% url 'register' %}">Sign Up</a>
-            </div>
-        </div>
+        </main>
     </div>
 </body>
 </html>

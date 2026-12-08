@@ -4,15 +4,15 @@
 
 {% block content %}
 <div class="page-header">
-    <h1>Start Saving for "{{ item.name }}"</h1>
-    <p>Enter how much you can put away each month and we'll suggest a target date — every field here is yours to adjust before you commit.</p>
+    <h1>Start saving for {{ item.name }}</h1>
+    <p>Add a monthly amount to get a suggested target date, then adjust anything before you create the goal</p>
 </div>
 
 <div class="card">
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Create Savings Goal</button>
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">Create savings goal</button>
         <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Cancel</a>
     </form>
 </div>
@@ -34,9 +34,11 @@
         if (!amount || !perMonth || perMonth <= 0) return;
 
         var months = Math.ceil(amount / perMonth);
-        var suggested = new Date();
-        suggested.setMonth(suggested.getMonth() + months);
-        targetDate.value = suggested.toISOString().split('T')[0];
+        var today = new Date();
+        var suggested = new Date(today.getFullYear(), today.getMonth() + months, 1);
+        var lastDay = new Date(suggested.getFullYear(), suggested.getMonth() + 1, 0).getDate();
+        suggested.setDate(Math.min(today.getDate(), lastDay));
+        targetDate.value = suggested.getFullYear() + '-' + String(suggested.getMonth() + 1).padStart(2, '0') + '-' + String(suggested.getDate()).padStart(2, '0');
     }
 
     monthly.addEventListener('input', suggestDate);

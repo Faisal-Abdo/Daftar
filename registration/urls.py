@@ -1,3 +1,4 @@
+from django.contrib.auth import views as auth_views
 from django.urls import path
 from . import views
 
@@ -10,6 +11,18 @@ urlpatterns = [
     path('manage-goal/<int:goal_id>/', views.manage_savings_goal, name='manage_savings_goal'), #the parameter(goal_id) name matches the view function
     path('delete-goals/', views.delete_goals, name='delete_goals'),
     path('contribute/', views.contribute, name='contribute'),
+    path('transaction/<int:transaction_id>/', views.edit_transaction, name='edit_transaction'),
+    path('transaction/<int:transaction_id>/delete/', views.delete_transaction, name='delete_transaction'),
+    path('password-reset/', auth_views.PasswordResetView.as_view(
+        template_name='authentication/password_reset.html',
+        email_template_name='authentication/password_reset_email.txt',
+        subject_template_name='authentication/password_reset_subject.txt'), name='password_reset'),
+    path('password-reset/sent/', auth_views.PasswordResetDoneView.as_view(
+        template_name='authentication/password_reset_sent.html'), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
+        template_name='authentication/password_reset_confirm.html'), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='authentication/password_reset_complete.html'), name='password_reset_complete'),
     path('goal-details/<int:goal_id>/', views.goal_details, name='goal_details'),
     path('progress/', views.progress, name='progress'),
     path('wishlist/', views.manage_wishlist, name='manage_wishlist'),

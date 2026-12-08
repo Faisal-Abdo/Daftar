@@ -4,62 +4,51 @@
 
 {% block content %}
 <div class="page-header">
-    <h1>Contribute to Savings Goals</h1>
-    <p>Log a new contribution towards one of your goals.</p>
-</div>
-
-<div class="note">
-    💡 Had a tight month and had to dip into a goal? Choose <strong>Withdrawal</strong> instead of Deposit —
-    it's subtracted from what you've saved, so your progress and remaining amount stay accurate.
+    <h1>Contribute</h1>
+    <p>Log a deposit or withdrawal against one of your goals</p>
 </div>
 
 <div class="card">
+    {% if goals %}
+    <p class="note">Choose <strong>Withdrawal</strong> to subtract money from a goal.</p>
     <form method="post">
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Save Transaction</button>
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">Save transaction</button>
     </form>
-</div>
-
-<div class="card">
-    <h2 class="card-title">Your Goals</h2>
-    {% if goals %}
-        <ul class="goals-grid">
-            {% for goal in goals %}
-            <li class="goal-card">
-                <div>
-                    <div class="goal-name">{{ goal.name }} <span class="badge">{{ goal.get_category_display }}</span></div>
-                    <div class="goal-meta">Target: {{ goal.target_amount }} OMR by {{ goal.target_date }}</div>
-                </div>
-                <div class="goal-actions">
-                    <a href="{% url 'goal_details' goal.id %}">Details</a>
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
     {% else %}
-        <div class="empty-state">You haven't created any savings goals yet.</div>
+    <div class="empty-state">Create a goal before recording a deposit or withdrawal. <a href="{% url 'manage_savings_goal' %}">Create a goal</a></div>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2 class="card-title">Recent Contributions</h2>
-    {% if contributions %}
-        <ul class="contrib-list">
-            {% for contribution in contributions %}
-            <li>
-                <span>
-                    {{ contribution.date }} — {{ contribution.savings_goal.name }}
-                    <span class="badge {% if contribution.transaction_type == 'withdrawal' %}badge-danger{% endif %}">{{ contribution.get_transaction_type_display }}</span>
-                </span>
-                <span class="amount {% if contribution.transaction_type == 'withdrawal' %}amount-withdrawal{% endif %}">
-                    {% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount }} OMR
-                </span>
+    <h2 class="card-title">Your goals</h2>
+    {% if goals %}
+        <ul class="rows">
+            {% for goal in goals %}
+            <li class="row">
+                <div>
+                    <div class="row-name">{{ goal.name }}<span class="meta">{{ goal.get_category_display }}</span></div>
+                    <div class="meta">{{ goal.target_amount|floatformat:"2g" }} OMR by {{ goal.target_date|date:"j M Y" }}</div>
+                </div>
+                <div class="row-actions">
+                    <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm">Add money</a>
+                    <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm">Details</a>
+                </div>
             </li>
             {% endfor %}
         </ul>
     {% else %}
-        <div class="empty-state">No contributions yet.</div>
+        <div class="empty-state">No savings goals yet. <a href="{% url 'manage_savings_goal' %}">Create a goal</a> to start saving.</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="card-title">Recent contributions</h2>
+    {% if contributions %}
+        {% include '_ledger.html' with show_goal=True %}
+    {% else %}
+        <div class="empty-state">No contributions yet</div>
     {% endif %}
 </div>
 {% endblock %}

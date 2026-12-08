@@ -4,68 +4,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register · Savings Tracker</title>
+    <title>Sign up · Savings Tracker</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'registration/css/style.css' %}">
 </head>
 <body>
     <div class="auth-page">
-        <div class="auth-card">
-            <div class="auth-title">
+        {% include '_auth_cover.html' %}
+        <main class="auth-main">
+            <div class="auth-form">
+                <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
                 <h1>Create your account</h1>
-                <p>Start tracking your savings goals today</p>
-            </div>
 
-            <form method="POST" action="">
-                {% csrf_token %}
-                <p>
-                    <label for="{{ form.username.id_for_label }}">Username</label>
-                    {{ form.username }}
-                </p>
-                <p>
-                    <label for="{{ form.email.id_for_label }}">Email</label>
-                    {{ form.email }}
-                </p>
-                <p>
-                    <label for="{{ form.password1.id_for_label }}">Password</label>
-                    {{ form.password1 }}
-                </p>
-                <p>
-                    <label for="{{ form.password2.id_for_label }}">Confirm password</label>
-                    {{ form.password2 }}
-                </p>
-                <input class="btn btn-block" type="submit" value="Register Account">
-            </form>
-
-            {% if form.errors %}
-                <ul class="errorlist">
-                    {% for field in form %}
-                        {% for error in field.errors %}
-                            <li>{{ field.label }}: {{ error }}</li>
+                {% if form.errors %}
+                    <ul class="errorlist">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
                         {% endfor %}
-                    {% endfor %}
-                    {% for error in form.non_field_errors %}
-                        <li>{{ error }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
 
-            <div class="auth-footer">
-                Already have an account? <a href="{% url 'login' %}">Login</a>
+                <form method="POST" action="">
+                    {% csrf_token %}
+                    <p>
+                        <label for="{{ form.username.id_for_label }}">Username</label>
+                        {{ form.username }}
+                    </p>
+                    <p>
+                        <label for="{{ form.email.id_for_label }}">Email</label>
+                        {{ form.email }}
+                    </p>
+                    <p>
+                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1 }}
+                    </p>
+                    <p>
+                        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                        {{ form.password2 }}
+                    </p>
+                    <button type="submit" class="btn btn-block">Create account</button>
+                </form>
+
+                <div class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></div>
             </div>
-        </div>
+        </main>
     </div>
-    <script>
-        // forms.py leaves these fields without placeholders/classes; fill them in here.
-        var fields = document.getElementsByTagName('input');
-        fields[1].placeholder = 'Username..';
-        fields[2].placeholder = 'Email..';
-        fields[3].placeholder = 'Enter password...';
-        fields[4].placeholder = 'Re-enter Password...';
-        for (var i = 1; i <= 4; i++) {
-            fields[i].classList.add('field');
-        }
-    </script>
 </body>
 </html>

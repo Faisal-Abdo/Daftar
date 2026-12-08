@@ -1,3 +1,207 @@
-from django.test import TestCase
+from datetime import date
 
-# Create your tests here.
+from django.contrib.auth.models import User
+from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Contribution, SavingsGoal, WishlistItem
+
+
+class GoalOwnershipTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user('owner', 'owner@example.com', 'pw')
+        self.other = User.objects.create_user('other', 'other@example.com', 'pw')
+        self.goal = SavingsGoal.objects.create(
+            user=self.owner, name='Trip', target_amount=100, target_date=date(2030, 1, 1))
+
+    def _attempt_all(self):
+        """Try to view, edit, delete and bulk delete the owner's goal."""
+        edit_url = reverse('manage_savings_goal', args=[self.goal.id])
+        return [
+            self.client.get(reverse('goal_details', args=[self.goal.id])),
+            self.client.get(edit_url),
+            self.client.post(edit_url, {'name': 'Hijacked', 'category': 'other',
+                                        'target_amount': 1, 'target_date': '2030-01-01'}),
+            self.client.post(edit_url, {'delete': '1'}),
+            self.client.post(reverse('delete_goals'), {'goals_to_delete': [self.goal.id], 'confirm': '1'}),
+        ]
+
+    def _assert_goal_untouched(self):
+        self.assertEqual(SavingsGoal.objects.get(pk=self.goal.pk).name, 'Trip')
+
+    def test_another_user_cannot_view_edit_or_delete(self):
+        self.client.force_login(self.other, backend='django.contrib.auth.backends.ModelBackend')
+        responses = self._attempt_all()
+        self._assert_goal_untouched()
+        self.assertEqual([r.status_code for r in responses[:4]], [404] * 4)
+
+    def test_anonymous_visitor_is_sent_to_login(self):
+        responses = self._attempt_all()
+        self._assert_goal_untouched()
+        for response in responses:
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse('login')))
+
+    def test_owner_can_still_view_and_delete(self):
+        self.client.force_login(self.owner, backend='django.contrib.auth.backends.ModelBackend')
+        self.assertEqual(self.client.get(reverse('goal_details', args=[self.goal.id])).status_code, 200)
+        self.client.post(reverse('delete_goals'), {'goals_to_delete': [self.goal.id], 'confirm': '1'})
+        self.assertFalse(SavingsGoal.objects.filter(pk=self.goal.pk).exists())
+
+
+class ScreenTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('saver', 'saver@example.com', 'pw')
+        self.client.force_login(self.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.goal = SavingsGoal.objects.create(
+            user=self.user, name='Trip', target_amount=2000, target_date=date(2030, 1, 1))
+        Contribution.objects.create(savings_goal=self.goal, amount=1500)
+        Contribution.objects.create(savings_goal=self.goal, amount=250, transaction_type='withdrawal')
+
+    def test_every_screen_renders(self):
+        item = WishlistItem.objects.create(user=self.user, name='Camera', estimated_cost=500)
+        urls = [reverse(n) for n in ('home', 'manage_savings_goal', 'manage_wishlist',
+                                     'contribute', 'progress', 'login', 'register')]
+        urls += [reverse('goal_details', args=[self.goal.id]),
+                 reverse('start_saving_for_wishlist_item', args=[item.id])]
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_amounts_are_grouped_and_chart_follows_the_balance(self):
+        response = self.client.get(reverse('goal_details', args=[self.goal.id]))
+        self.assertContains(response, '1,250.00')
+        chart = response.context['chart']
+        self.assertEqual(len(chart['points']), 2)
+        self.assertEqual(len(chart['drops']), 1)
+        # 1250 of a 2000 target sits between the 50% and 75% gridlines
+        grid = {line['value']: line['y'] for line in chart['grid']}
+        self.assertTrue(grid[1500] < chart['last_y'] < grid[1000])
+
+    def test_edit_goal_has_cancel_and_save_feedback(self):
+        url = reverse('manage_savings_goal', args=[self.goal.id])
+        self.assertContains(self.client.get(url), 'Edit goal')
+        self.assertContains(self.client.get(url), 'Cancel editing')
+        response = self.client.post(url, {
+            'name': 'Trip', 'category': 'other', 'target_amount': '2000',
+            'target_date': '2030-01-01',
+        }, follow=True)
+        self.assertContains(response, 'Goal updated.')
+
+    def test_funded_goal_does_not_show_negative_remaining_or_overdue(self):
+        Contribution.objects.create(savings_goal=self.goal, amount=1000)
+        response = self.client.get(reverse('progress'))
+        self.assertContains(response, 'Funded')
+        self.assertNotContains(response, 'Days overdue')
+        self.assertEqual(response.context['progress_data'][0]['remaining_amount'], 0)
+
+    def test_contribute_without_goals_guides_user_to_create_one(self):
+        self.goal.delete()
+        response = self.client.get(reverse('contribute'))
+        self.assertContains(response, 'Create a goal before recording')
+        self.assertNotContains(response, 'Save transaction')
+
+
+class SignInTests(TestCase):
+    password = 'a-long-passphrase-42'
+
+    def _register(self, username, email):
+        return self.client.post(reverse('register'), {
+            'username': username, 'email': email,
+            'password1': self.password, 'password2': self.password})
+
+    def test_email_is_required_and_unique_ignoring_case(self):
+        self.assertEqual(self._register('noemail', '').status_code, 200)
+        self._register('first', 'Saver@example.com')
+        self.assertContains(self._register('second', 'saver@EXAMPLE.com'), 'already exists')
+        self.assertEqual(list(User.objects.values_list('username', flat=True)), ['first'])
+
+    def test_shared_email_does_not_crash_login(self):
+        User.objects.create_user('one', 'same@example.com', 'first-password')
+        two = User.objects.create_user('two', 'same@example.com', 'second-password')
+        response = self.client.post(reverse('login'), {'email': 'SAME@example.com', 'password': 'second-password'})
+        self.assertRedirects(response, reverse('home'))
+        self.assertEqual(int(self.client.session['_auth_user_id']), two.pk)
+
+    def test_signed_out_visitors_are_sent_to_login(self):
+        urls = [reverse(n) for n in ('home', 'contribute', 'progress', 'manage_wishlist', 'delete_wishlist_items')]
+        urls += [reverse(n, args=[1]) for n in ('toggle_wishlist_achieved', 'start_saving_for_wishlist_item',
+                                                 'edit_transaction', 'delete_transaction')]
+        for url in urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302, url)
+            self.assertTrue(response.url.startswith(reverse('login')), url)
+
+    def test_password_reset_round_trip(self):
+        user = User.objects.create_user('saver', 'saver@example.com', 'old-password')
+        self.assertContains(self.client.get(reverse('login')), reverse('password_reset'))
+        self.client.post(reverse('password_reset'), {'email': 'saver@example.com'})
+        link = next(w for w in mail.outbox[0].body.split() if '/reset/' in w)
+        form_page = self.client.get(link, follow=True)
+        self.client.post(form_page.redirect_chain[-1][0],
+                         {'new_password1': self.password, 'new_password2': self.password})
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(self.password))
+
+
+class MoneyRecordTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('saver', 'saver@example.com', 'pw')
+        self.client.force_login(self.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.goal = SavingsGoal.objects.create(
+            user=self.user, name='Trip', target_amount=500, target_date=date(2030, 1, 1))
+        self.deposit = Contribution.objects.create(savings_goal=self.goal, amount=100)
+        self.withdrawal = Contribution.objects.create(
+            savings_goal=self.goal, amount=80, transaction_type='withdrawal')
+
+    def _edit(self, tx, amount, goal=None):
+        return self.client.post(reverse('edit_transaction', args=[tx.id]), {
+            'savings_goal': (goal or self.goal).id, 'transaction_type': tx.transaction_type, 'amount': amount})
+
+    def test_target_must_be_above_zero(self):
+        for value in ('0', '-500'):
+            self.client.post(reverse('manage_savings_goal'), {
+                'name': 'Bad', 'category': 'other', 'target_amount': value, 'target_date': '2030-01-01'})
+        self.assertFalse(SavingsGoal.objects.filter(name='Bad').exists())
+
+    def test_edit_a_transaction(self):
+        self.assertRedirects(self._edit(self.deposit, '150'), reverse('goal_details', args=[self.goal.id]))
+        self.assertEqual(self.goal.get_total_contributed(), 70)
+
+    def test_edit_cannot_take_a_balance_below_zero(self):
+        other = SavingsGoal.objects.create(
+            user=self.user, name='Car', target_amount=500, target_date=date(2030, 1, 1))
+        self.assertEqual(self._edit(self.deposit, '50').status_code, 200)
+        self.assertEqual(self._edit(self.deposit, '100', goal=other).status_code, 200)
+        self.assertEqual(self._edit(self.withdrawal, '120').status_code, 200)
+        self.assertEqual(self.goal.get_total_contributed(), 20)
+
+    def test_delete_asks_first_and_protects_the_balance(self):
+        url = reverse('delete_transaction', args=[self.withdrawal.id])
+        self.assertContains(self.client.get(url), 'Delete this withdrawal')
+        self.assertTrue(Contribution.objects.filter(pk=self.withdrawal.pk).exists())
+        # Removing the deposit would leave -80
+        self.client.post(reverse('delete_transaction', args=[self.deposit.id]))
+        self.assertTrue(Contribution.objects.filter(pk=self.deposit.pk).exists())
+        self.client.post(url)
+        self.assertFalse(Contribution.objects.filter(pk=self.withdrawal.pk).exists())
+
+    def test_cannot_touch_another_users_transaction(self):
+        other = User.objects.create_user('other', 'other@example.com', 'pw')
+        self.client.force_login(other, backend='django.contrib.auth.backends.ModelBackend')
+        for name in ('edit_transaction', 'delete_transaction'):
+            self.assertEqual(self.client.post(reverse(name, args=[self.deposit.id])).status_code, 404)
+
+    def test_goal_deletion_asks_first(self):
+        response = self.client.post(reverse('delete_goals'), {'goals_to_delete': [self.goal.id]})
+        self.assertContains(response, 'Trip')
+        self.assertContains(response, '2 transactions')
+        self.assertTrue(SavingsGoal.objects.filter(pk=self.goal.pk).exists())
+
+    def test_goal_is_carried_into_the_transaction_form(self):
+        link = f"{reverse('contribute')}?goal={self.goal.id}"
+        self.assertContains(self.client.get(reverse('goal_details', args=[self.goal.id])), link)
+        self.assertEqual(self.client.get(link).context['form']['savings_goal'].value(), str(self.goal.id))
+        response = self.client.post(link, {
+            'savings_goal': self.goal.id, 'transaction_type': 'deposit', 'amount': '5'})
+        self.assertRedirects(response, link)

@@ -3,63 +3,71 @@
 {% block title %}{{ goal.name }} · Savings Tracker{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1>{{ goal.name }} <span class="badge">{{ goal.get_category_display }}</span></h1>
-    <p>Target: {{ goal.target_amount }} OMR by {{ goal.target_date }}</p>
+<div class="page-header dashboard-header">
+    <div>
+        <h1>{{ goal.name }}</h1>
+        <p>{{ goal.get_category_display }} · {{ goal.target_amount|floatformat:"2g" }} OMR by {{ goal.target_date|date:"j M Y" }}</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn">Add money</a>
+        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary">Edit goal</a>
+    </div>
 </div>
 
-<div class="card">
-    <div class="stat-row">
-        <div>Net saved<br><strong>{{ total_contributed }} OMR</strong></div>
+<div class="card balance">
+    <div class="label">Net saved</div>
+    <div class="figure num">{{ total_contributed|floatformat:"2g" }}<span class="unit">OMR</span></div>
+    <div class="progress-track" role="img" aria-label="{% widthratio total_contributed goal.target_amount 100 %}% of {{ goal.name }} saved">
+        <div class="progress-fill" style="width: {% widthratio total_contributed goal.target_amount 100 %}%;"></div>
     </div>
 </div>
 
 <div class="card">
-    <h2 class="card-title">Contribution Chart</h2>
-    {% if chart %}
-        {% if chart.has_deposits and chart.has_withdrawals %}
-        <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot legend-dot-deposit"></span>Deposit</span>
-            <span class="legend-item"><span class="legend-dot legend-dot-withdrawal"></span>Withdrawal</span>
-        </div>
+    <div class="card-head">
+        <h2 class="card-title">Balance over time</h2>
+        {% if chart.has_withdrawals %}
+        <div class="chart-legend"><span>Deposit</span><span class="legend-withdrawal">Withdrawal</span></div>
         {% endif %}
-        <svg class="contrib-chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" preserveAspectRatio="none" role="img" aria-label="Contribution history for {{ goal.name }}">
-            <line x1="0" y1="{{ chart.baseline_y }}" x2="{{ chart.width }}" y2="{{ chart.baseline_y }}" class="chart-baseline"></line>
-            {% for bar in chart.bars %}
-            <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" rx="3"
-                  class="chart-bar{% if bar.is_withdrawal %} chart-bar-withdrawal{% endif %}">
-                <title>{{ bar.tooltip }}</title>
-            </rect>
+    </div>
+    {% if chart %}
+        <div class="chart" role="img" aria-label="Balance of {{ goal.name }} after each transaction, against its target">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                {% for line in chart.grid %}
+                <line x1="0" x2="100" y1="{{ line.y }}" y2="{{ line.y }}" class="{% if line.is_target %}chart-target{% else %}chart-grid{% endif %}"></line>
+                {% endfor %}
+                <path class="chart-area" d="{{ chart.area }}"></path>
+                <path class="chart-balance" d="{{ chart.line }}"></path>
+                {% for drop in chart.drops %}
+                <line class="chart-drop" x1="{{ drop.x }}" x2="{{ drop.x }}" y1="{{ drop.y1 }}" y2="{{ drop.y2 }}"></line>
+                {% endfor %}
+            </svg>
+            {% for line in chart.grid %}
+            <span class="chart-y num" style="top: {{ line.y }}%;">{{ line.value|floatformat:"-2g" }}</span>
             {% endfor %}
-            <text x="{{ chart.last_label_x }}" y="{{ chart.last_label_y }}" class="chart-label" text-anchor="{{ chart.last_label_anchor }}">{{ chart.last_label }}</text>
-        </svg>
+            {% for point in chart.points %}
+            <span class="chart-point{% if point.is_withdrawal %} chart-point-withdrawal{% endif %}" style="left: {{ point.x }}%; top: {{ point.y }}%;" title="{{ point.tooltip }}"></span>
+            {% if point.show_date %}<span class="chart-x{% if forloop.first or forloop.last %} chart-x-edge{% endif %}" style="left: {{ point.x }}%;">{{ point.date|date:"j M" }}</span>{% endif %}
+            {% endfor %}
+            <span class="chart-now num" style="top: {{ chart.last_y }}%;">{{ total_contributed|floatformat:"2g" }}</span>
+        </div>
     {% else %}
-        <div class="empty-state">No contributions yet — add one to see the chart.</div>
+        <div class="empty-state"><a href="{% url 'contribute' %}?goal={{ goal.id }}">Add a contribution</a> to start the chart.</div>
     {% endif %}
 </div>
 
 <div class="card">
-    <h2 class="card-title">Transaction History</h2>
+    <h2 class="card-title">Transaction history</h2>
     {% if contributions %}
-        <ul class="contrib-list">
-            {% for contribution in contributions %}
-            <li>
-                <span>
-                    {{ contribution.date }}
-                    <span class="badge {% if contribution.transaction_type == 'withdrawal' %}badge-danger{% endif %}">{{ contribution.get_transaction_type_display }}</span>
-                </span>
-                <span class="amount {% if contribution.transaction_type == 'withdrawal' %}amount-withdrawal{% endif %}">
-                    {% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount }} OMR
-                </span>
-            </li>
-            {% endfor %}
-        </ul>
+        {% include '_ledger.html' %}
     {% else %}
-        <div class="empty-state">No transactions yet.</div>
+        <div class="empty-state">No transactions yet</div>
     {% endif %}
 </div>
 
-<div style="margin-top:20px;">
-    <a href="{% url 'contribute' %}" class="btn btn-secondary">Back to Contribute</a>
-</div>
+<form method="post" action="{% url 'delete_goals' %}" class="page-actions">
+    {% csrf_token %}
+    <input type="hidden" name="goals_to_delete" value="{{ goal.id }}">
+    <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Back to goals</a>
+    <button type="submit" class="btn btn-danger">Delete goal</button>
+</form>
 {% endblock %}
