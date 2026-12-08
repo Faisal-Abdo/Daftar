@@ -38,7 +38,7 @@
                 <div class="auth-switch"><a href="{% url 'password_reset' %}">Forgot your password?</a></div>
 
                 <div class="auth-switch">No account yet? <a href="{% url 'register' %}">Sign up</a></div>
-                <p class="auth-rights">&copy; {% now "Y" %} Faisal Al Busaidi Product Line. All Rights Reserved.</p>
+                {% include '_rights.html' %}
             </div>
         </main>
     </div>

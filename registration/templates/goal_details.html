@@ -17,14 +17,16 @@
 <div class="card balance">
     <div class="label">Net saved</div>
     <div class="figure num">{{ total_contributed|floatformat:"2g" }}<span class="unit">OMR</span></div>
-    <div class="progress-track" role="img" aria-label="{% widthratio total_contributed goal.target_amount 100 %}% of {{ goal.name }} saved">
-        <div class="progress-fill" style="width: {% widthratio total_contributed goal.target_amount 100 %}%;"></div>
+    <div class="progress-track" role="img" aria-label="{{ percentage }}% of {{ goal.name }} saved">
+        <div class="progress-fill" style="width: {{ percentage }}%;"></div>
     </div>
+    {% if surplus %}<p class="sub balance-note">Funded, with {{ surplus|floatformat:"2g" }} OMR over target</p>
+    {% elif percentage >= 100 %}<p class="sub balance-note">Funded</p>{% endif %}
 </div>
 
 <div class="card">
     <div class="card-head">
-        <h2 class="card-title">Balance over time</h2>
+        <h2 class="card-title">Balance after each transaction</h2>
         {% if chart.has_withdrawals %}
         <div class="chart-legend"><span>Deposit</span><span class="legend-withdrawal">Withdrawal</span></div>
         {% endif %}
@@ -33,7 +35,7 @@
         <div class="chart" role="img" aria-label="Balance of {{ goal.name }} after each transaction, against its target">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 {% for line in chart.grid %}
-                <line x1="0" x2="100" y1="{{ line.y }}" y2="{{ line.y }}" class="{% if line.is_target %}chart-target{% else %}chart-grid{% endif %}"></line>
+                {% if line.show_label %}<line x1="0" x2="100" y1="{{ line.y }}" y2="{{ line.y }}" class="{% if line.is_target %}chart-target{% else %}chart-grid{% endif %}"></line>{% endif %}
                 {% endfor %}
                 <path class="chart-area" d="{{ chart.area }}"></path>
                 <path class="chart-balance" d="{{ chart.line }}"></path>
@@ -42,7 +44,7 @@
                 {% endfor %}
             </svg>
             {% for line in chart.grid %}
-            <span class="chart-y num" style="top: {{ line.y }}%;">{{ line.value|floatformat:"-2g" }}</span>
+            {% if line.show_label %}<span class="chart-y num" style="top: {{ line.y }}%;">{{ line.value|floatformat:"-2g" }}</span>{% endif %}
             {% endfor %}
             {% for point in chart.points %}
             <span class="chart-point{% if point.is_withdrawal %} chart-point-withdrawal{% endif %}" style="left: {{ point.x }}%; top: {{ point.y }}%;" title="{{ point.tooltip }}"></span>
@@ -51,7 +53,7 @@
             <span class="chart-now num" style="top: {{ chart.last_y }}%;">{{ total_contributed|floatformat:"2g" }}</span>
         </div>
     {% else %}
-        <div class="empty-state"><a href="{% url 'contribute' %}?goal={{ goal.id }}">Add a contribution</a> to start the chart.</div>
+        <div class="empty-state"><a href="{% url 'contribute' %}?goal={{ goal.id }}">Add your first deposit</a> to start the chart.</div>
     {% endif %}
 </div>
 

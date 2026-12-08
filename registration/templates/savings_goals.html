@@ -22,7 +22,7 @@
     <form method="get" class="filter-bar">
         <div>
             <label for="filter-category">Category</label>
-            <select id="filter-category" name="category" onchange="this.form.submit()">
+            <select id="filter-category" name="category">
                 <option value="">All categories</option>
                 {% for value, label in category_choices %}
                 <option value="{{ value }}" {% if value == selected_category %}selected{% endif %}>{{ label }}</option>
@@ -31,7 +31,7 @@
         </div>
         <div>
             <label for="filter-sort">Sort by</label>
-            <select id="filter-sort" name="sort" onchange="this.form.submit()">
+            <select id="filter-sort" name="sort">
                 <option value="" {% if not sort_by %}selected{% endif %}>Default</option>
                 <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
                 <option value="target_date" {% if sort_by == 'target_date' %}selected{% endif %}>Target date (soonest)</option>
@@ -39,7 +39,7 @@
                 <option value="progress_asc" {% if sort_by == 'progress_asc' %}selected{% endif %}>Progress (lowest first)</option>
             </select>
         </div>
-        <noscript><button type="submit" class="btn btn-secondary">Apply</button></noscript>
+        <button type="submit" class="btn btn-secondary">Apply</button>
         {% if selected_category or sort_by %}
         <a href="{% url 'manage_savings_goal' %}" class="btn btn-secondary">Clear filters</a>
         {% endif %}
@@ -51,16 +51,16 @@
                 {% for goal in goals %}
                 <li class="row">
                     <div class="row-main">
-                        <input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="Select {{ goal.name }}">
+                        <label class="check"><input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="Select {{ goal.name }}"></label>
                         <div>
                             <div class="row-name">{{ goal.name }}<span class="meta">{{ goal.get_category_display }}</span></div>
-                            <div class="meta">{{ goal.target_amount|floatformat:"2g" }} OMR by {{ goal.target_date|date:"j M Y" }} · {{ goal.progress_percentage|floatformat:0 }}% funded</div>
+                            <div class="meta">{{ goal.target_amount|floatformat:"2g" }} OMR by {{ goal.target_date|date:"j M Y" }} · {{ goal.progress_percentage }}% funded</div>
                         </div>
                     </div>
                     <div class="row-actions">
-                        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm">Add money</a>
-                        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm">Edit</a>
-                        <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm">Details</a>
+                        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="Add money to {{ goal.name }}">Add money</a>
+                        <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm" aria-label="Edit {{ goal.name }}">Edit</a>
+                        <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="Details of {{ goal.name }}">Details</a>
                     </div>
                 </li>
                 {% endfor %}
@@ -76,7 +76,7 @@
 </div>
 
 <div class="page-actions">
-    <a href="{% url 'contribute' %}" class="btn btn-secondary">Contribute to goals</a>
+    <a href="{% url 'contribute' %}" class="btn btn-secondary">Add a transaction</a>
     <a href="{% url 'progress' %}" class="btn btn-secondary">Track progress</a>
 </div>
 {% endblock %}

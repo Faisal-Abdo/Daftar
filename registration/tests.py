@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -205,3 +205,95 @@ class MoneyRecordTests(TestCase):
         response = self.client.post(link, {
             'savings_goal': self.goal.id, 'transaction_type': 'deposit', 'amount': '5'})
         self.assertRedirects(response, link)
+
+
+class PolishTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('saver', 'saver@example.com', 'pw')
+        self.client.force_login(self.user, backend='django.contrib.auth.backends.ModelBackend')
+        self.today = date.today()
+
+    def _goal(self, name='Trip', target=1000, days=30, saved=0):
+        goal = SavingsGoal.objects.create(user=self.user, name=name, target_amount=target,
+                                          target_date=self.today + timedelta(days=days))
+        if saved:
+            Contribution.objects.create(savings_goal=goal, amount=saved)
+        return goal
+
+    def _post_goal(self, url, name, target_date):
+        return self.client.post(url, {'name': name, 'category': 'other', 'target_amount': '100',
+                                      'target_date': target_date})
+
+    def test_past_dates_are_rejected_but_an_overdue_goal_stays_editable(self):
+        yesterday = self.today - timedelta(days=1)
+        self._post_goal(reverse('manage_savings_goal'), 'Past', yesterday)
+        self.assertFalse(SavingsGoal.objects.filter(name='Past').exists())
+        old = self._goal(days=-5)
+        self._post_goal(reverse('manage_savings_goal', args=[old.id]), 'Renamed', old.target_date)
+        self.assertTrue(SavingsGoal.objects.filter(name='Renamed').exists())
+
+    def test_new_goals_open_on_their_own_page(self):
+        response = self._post_goal(reverse('manage_savings_goal'), 'New', self.today)
+        self.assertRedirects(response, reverse('goal_details', args=[SavingsGoal.objects.get(name='New').id]))
+        item = WishlistItem.objects.create(user=self.user, name='Camera')
+        url = reverse('start_saving_for_wishlist_item', args=[item.id])
+        self.assertIsNone(self.client.get(url).context['form']['target_amount'].value())
+        response = self._post_goal(url, 'Camera', self.today + timedelta(days=9))
+        self.assertRedirects(response, reverse('goal_details', args=[SavingsGoal.objects.get(name='Camera').id]))
+
+    def test_percentages_never_overstate(self):
+        self._goal('Almost', saved=996)
+        self._goal('Over', target=100, saved=900)
+        response = self.client.get(reverse('home'))
+        # 996 + 100 (surplus ignored) of 1100
+        self.assertEqual(response.context['overall_percentage'], 99)
+        almost = next(g for g in response.context['goal_progress'] if g['goal'].name == 'Almost')
+        self.assertEqual(almost['percentage'], 99)
+
+    def test_overdue_goal_does_not_hide_the_next_one(self):
+        self._goal('Late', days=-40)
+        self._goal('Soon', days=10)
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.context['upcoming_goal']['goal'].name, 'Soon')
+        self.assertContains(response, 'Move date')
+
+    def test_saving_says_what_happened(self):
+        goal = self._goal(saved=100)
+        data = {'savings_goal': goal.id, 'transaction_type': 'deposit', 'amount': '50'}
+        self.assertContains(self.client.post(reverse('contribute'), data, follow=True),
+                            '+50.00 OMR to Trip. 850.00 OMR to go.')
+
+    def test_one_hundredth_of_a_rial_can_be_saved(self):
+        goal = self._goal()
+        self.client.post(reverse('contribute'), {
+            'savings_goal': goal.id, 'transaction_type': 'deposit', 'amount': '0.01'})
+        self.assertEqual(goal.contributions.count(), 1)
+
+    def test_overdraw_error_sits_on_the_amount(self):
+        goal = self._goal(saved=100)
+        response = self.client.post(reverse('contribute'), {
+            'savings_goal': goal.id, 'transaction_type': 'withdrawal', 'amount': '500'})
+        self.assertIn('amount', response.context['form'].errors)
+        self.assertContains(response, 'aria-invalid="true"')
+
+    def test_wishlist_deletion_asks_first(self):
+        item = WishlistItem.objects.create(user=self.user, name='Camera')
+        url = reverse('delete_wishlist_items')
+        self.assertContains(self.client.post(url, {'items_to_delete': [item.id]}), 'Delete Camera?')
+        self.assertTrue(WishlistItem.objects.filter(pk=item.pk).exists())
+        self.client.post(url, {'items_to_delete': [item.id], 'confirm': '1'})
+        self.assertFalse(WishlistItem.objects.filter(pk=item.pk).exists())
+
+    def test_history_is_short_until_asked_for(self):
+        goal = self._goal()
+        for _ in range(12):
+            Contribution.objects.create(savings_goal=goal, amount=1)
+        self.assertEqual(len(self.client.get(reverse('contribute')).context['contributions']), 10)
+        self.assertEqual(len(self.client.get(reverse('contribute') + '?all=1').context['contributions']), 12)
+
+    def test_login_returns_to_the_requested_page_but_not_off_site(self):
+        self.client.logout()
+        data = {'email': 'saver@example.com', 'password': 'pw'}
+        self.assertRedirects(self.client.post(reverse('login') + '?next=/progress/', data), '/progress/')
+        self.client.logout()
+        self.assertRedirects(self.client.post(reverse('login') + '?next=https://example.org/', data), reverse('home'))

@@ -23,7 +23,7 @@
                 <a href="{% url 'home' %}"{% if page == 'home' %} aria-current="page"{% endif %}>Home</a>
                 <a href="{% url 'manage_savings_goal' %}"{% if page == 'manage_savings_goal' or page == 'goal_details' %} aria-current="page"{% endif %}>Goals</a>
                 <a href="{% url 'manage_wishlist' %}"{% if page == 'manage_wishlist' or page == 'start_saving_for_wishlist_item' %} aria-current="page"{% endif %}>Wishlist</a>
-                <a href="{% url 'contribute' %}"{% if page == 'contribute' %} aria-current="page"{% endif %}>Contribute</a>
+                <a href="{% url 'contribute' %}"{% if page == 'contribute' %} aria-current="page"{% endif %}>Transactions</a>
                 <a href="{% url 'progress' %}"{% if page == 'progress' %} aria-current="page"{% endif %}>Progress</a>
                 <a href="{% url 'logout' %}" class="logout">Log out</a>
             </div>
@@ -37,6 +37,25 @@
         {% block content %}{% endblock %}
     </main>
     <script>
+    // Put the cursor on the first field that needs fixing
+    document.querySelectorAll('[aria-invalid="true"]').forEach(function (input) {
+        var list = input.parentNode.querySelector('.errorlist');
+        if (!list) return;
+        list.id = list.id || input.id + '_error';
+        input.setAttribute('aria-describedby', list.id);
+    });
+    var invalid = document.querySelector('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    // A double tap must not record the same money twice
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form.method !== 'post') return;
+        if (form.dataset.sent) { event.preventDefault(); return; }
+        form.dataset.sent = '1';
+    });
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('form[data-sent]').forEach(function (form) { delete form.dataset.sent; });
+    });
     document.querySelector('.menu-button').addEventListener('click', function () {
         var open = document.getElementById('nav-links').classList.toggle('open');
         this.setAttribute('aria-expanded', open);
