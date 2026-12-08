@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load currency %}
 
 {% block title %}Home · Savings Tracker{% endblock %}
 
@@ -18,10 +19,10 @@
     <div class="dashboard-row">
         <div class="cover">
             <div class="label">Total saved</div>
-            <div class="figure num">{{ total_saved|floatformat:"2g" }}<span class="unit">OMR</span></div>
-            <div class="sub">{{ overall_percentage|floatformat:0 }}% of {{ total_target|floatformat:"2g" }} OMR across {{ goal_count }} goal{{ goal_count|pluralize }}</div>
-            <div class="progress-track" role="img" aria-label="Overall progress {{ overall_percentage|floatformat:0 }}%">
-                <div class="progress-fill" style="width: {{ overall_percentage|floatformat:0 }}%;"></div>
+            <div class="figure num"><span class="unit">{% rial %}</span> {{ total_saved|floatformat:"2g" }}</div>
+            <div class="sub">{{ overall_percentage }}% funded of {% rial %} {{ total_target|floatformat:"2g" }} across {{ goal_count }} goal{{ goal_count|pluralize }}</div>
+            <div class="progress-track" role="img" aria-label="Overall progress {{ overall_percentage }}%">
+                <div class="progress-fill" style="width: {{ overall_percentage }}%;"></div>
             </div>
             <div class="scale num" aria-hidden="true"><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
         </div>
@@ -34,8 +35,12 @@
                 {% if upcoming_goal.days_left >= 0 %}
                     <div class="figure num">{{ upcoming_goal.days_left }}<span class="unit">day{{ upcoming_goal.days_left|pluralize }} left</span></div>
                 {% else %}
-                    <div class="figure num negative">{{ upcoming_goal.days_left|cut:"-" }}<span class="unit negative">day{% if upcoming_goal.days_left != -1 %}s{% endif %} overdue</span></div>
+                    <div class="figure num negative">{{ upcoming_goal.days_overdue }}<span class="unit negative">day{{ upcoming_goal.days_overdue|pluralize }} overdue</span></div>
+                    <a href="{% url 'manage_savings_goal' upcoming_goal.goal.id %}">Move date</a>
                 {% endif %}
+                {% for late in also_overdue %}
+                    <p class="overdue-note">{{ late.goal.name }} is <span class="negative">{{ late.days_overdue }} day{{ late.days_overdue|pluralize }} overdue</span>. <a href="{% url 'manage_savings_goal' late.goal.id %}" aria-label="Move date of {{ late.goal.name }}">Move date</a></p>
+                {% endfor %}
             {% else %}
                 <div class="upcoming-name">All funded</div>
                 <div class="sub">Every goal has reached its target</div>
@@ -48,10 +53,11 @@
         {% for gp in goal_progress %}
         <div class="mini-row">
             <a class="mini-name" href="{% url 'goal_details' gp.goal.id %}">{{ gp.goal.name }}</a>
-            <div class="progress-track" role="img" aria-label="{{ gp.percentage|floatformat:0 }}% of {{ gp.goal.name }} saved">
-                <div class="progress-fill" style="width: {{ gp.percentage|floatformat:0 }}%;"></div>
+            <div class="progress-track" role="img" aria-label="{{ gp.percentage }}% of {{ gp.goal.name }} saved">
+                <div class="progress-fill" style="width: {{ gp.percentage }}%;"></div>
             </div>
-            <div class="mini-pct num">{{ gp.percentage|floatformat:0 }}%</div>
+            <div class="mini-left">{% if gp.percentage >= 100 %}Funded{% else %}<span class="num">{{ gp.remaining|floatformat:"2g" }}</span> to go{% endif %}</div>
+            <div class="mini-pct num">{{ gp.percentage }}%</div>
         </div>
         {% endfor %}
     </div>

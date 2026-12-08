@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load currency %}
 
 {% block title %}Wishlist · Savings Tracker{% endblock %}
 
@@ -22,7 +23,7 @@
     <form method="get" class="filter-bar">
         <div>
             <label for="filter-priority">Priority</label>
-            <select id="filter-priority" name="priority" onchange="this.form.submit()">
+            <select id="filter-priority" name="priority">
                 <option value="">All priorities</option>
                 {% for value, label in priority_choices %}
                 <option value="{{ value }}" {% if value == selected_priority %}selected{% endif %}>{{ label }}</option>
@@ -31,14 +32,14 @@
         </div>
         <div>
             <label for="filter-sort">Sort by</label>
-            <select id="filter-sort" name="sort" onchange="this.form.submit()">
+            <select id="filter-sort" name="sort">
                 <option value="" {% if not sort_by %}selected{% endif %}>Priority (default)</option>
                 <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A–Z)</option>
                 <option value="cost_desc" {% if sort_by == 'cost_desc' %}selected{% endif %}>Cost (highest first)</option>
                 <option value="cost_asc" {% if sort_by == 'cost_asc' %}selected{% endif %}>Cost (lowest first)</option>
             </select>
         </div>
-        <noscript><button type="submit" class="btn btn-secondary">Apply</button></noscript>
+        <button type="submit" class="btn btn-secondary">Apply</button>
         {% if selected_priority or sort_by %}
         <a href="{% url 'manage_wishlist' %}" class="btn btn-secondary">Clear filters</a>
         {% endif %}
@@ -50,7 +51,7 @@
             {% for item in items %}
             <li class="row{% if item.is_achieved %} row-achieved{% endif %}">
                 <div class="row-main">
-                    <input type="checkbox" name="items_to_delete" value="{{ item.id }}" form="delete-items" aria-label="Select {{ item.name }}">
+                    <label class="check"><input type="checkbox" name="items_to_delete" value="{{ item.id }}" form="delete-items" aria-label="Select {{ item.name }}"></label>
                     <div>
                         <div class="row-name">
                             <span class="row-title">{{ item.name }}</span>
@@ -58,23 +59,23 @@
                             {% if item.is_achieved %}<span class="meta">Achieved</span>{% endif %}
                         </div>
                         <div class="meta">
-                            {% if item.estimated_cost %}About {{ item.estimated_cost|floatformat:"2g" }} OMR{% else %}No estimated cost{% endif %}
+                            {% if item.estimated_cost is not None %}About {% rial %} {{ item.estimated_cost|floatformat:"2g" }}{% else %}No estimated cost{% endif %}
                             {% if item.link %} · <a href="{{ item.link }}" target="_blank" rel="noopener">View item</a>{% endif %}
                         </div>
                         {% if item.notes %}<div class="meta">{{ item.notes }}</div>{% endif %}
                         {% if item.linked_goal %}
-                            <div class="meta">Saving in progress: <a href="{% url 'goal_details' item.linked_goal.id %}">{{ item.linked_goal.name }}</a></div>
+                            <div class="meta">{% if item.goal_funded %}Funded{% else %}Saving in progress{% endif %}: <a href="{% url 'goal_details' item.linked_goal.id %}">{{ item.linked_goal.name }}</a></div>
                         {% endif %}
                     </div>
                 </div>
                 <div class="row-actions">
-                    <a href="{% url 'manage_wishlist' item.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                    <a href="{% url 'manage_wishlist' item.id %}" class="btn btn-secondary btn-sm" aria-label="Edit {{ item.name }}">Edit</a>
                     <form method="post" action="{% url 'toggle_wishlist_achieved' item.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-secondary btn-sm">{% if item.is_achieved %}Mark unachieved{% else %}Mark achieved{% endif %}</button>
+                        <button type="submit" class="btn btn-secondary btn-sm" aria-label="{% if item.is_achieved %}Mark unachieved{% else %}Mark achieved{% endif %}: {{ item.name }}">{% if item.is_achieved %}Mark unachieved{% else %}Mark achieved{% endif %}</button>
                     </form>
-                    {% if not item.linked_goal %}
-                    <a href="{% url 'start_saving_for_wishlist_item' item.id %}" class="btn btn-sm">Start saving</a>
+                    {% if not item.linked_goal and not item.is_achieved %}
+                    <a href="{% url 'start_saving_for_wishlist_item' item.id %}" class="btn btn-sm" aria-label="Start saving for {{ item.name }}">Start saving</a>
                     {% endif %}
                 </div>
             </li>

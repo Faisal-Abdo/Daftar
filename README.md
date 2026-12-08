@@ -46,12 +46,16 @@ source venv/bin/activate
 Install the project dependencies from requirements.txt: <br>
 pip install -r requirements.txt
 
-### 5. Set Up the Database
+### 5. Create a Secret Key
+Create a `.env` file with your own key. Git ignores it, so never commit it:<br>
+python -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50))" > .env
+
+### 6. Set Up the Database
 Run the following commands to set up the database:<br>
 python manage.py makemigrations <br>
 python manage.py migrate
 
-### 6. Run the Development Server
+### 7. Run the Development Server
 Start the Django development server: <br>
 python manage.py runserver
 

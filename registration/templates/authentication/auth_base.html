@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{% endblock %} · Savings Tracker</title>
@@ -17,6 +18,7 @@
             <div class="auth-form">
                 <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
                 {% block content %}{% endblock %}
+                {% include '_rights.html' %}
             </div>
         </main>
     </div>

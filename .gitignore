@@ -7,3 +7,7 @@ venv/
 .env
 
 .DS_Store
+
+# Local data and editor history
+db.sqlite3
+.history/

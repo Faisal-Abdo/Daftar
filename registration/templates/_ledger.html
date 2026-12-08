@@ -1,7 +1,8 @@
+{% load currency %}
 <div class="ledger-scroll" tabindex="0" role="region" aria-label="Transaction history">
 <table class="ledger">
     <thead>
-        <tr><th>Date</th>{% if show_goal %}<th class="goal">Goal</th>{% endif %}<th class="type">Type</th><th class="amount">Amount (OMR)</th><th class="row-edit"><span class="visually-hidden">Actions</span></th></tr>
+        <tr><th>Date</th>{% if show_goal %}<th class="goal">Goal</th>{% endif %}<th class="type">Type</th><th class="amount">Amount ({% rial %})</th><th class="row-edit"><span class="visually-hidden">Actions</span></th></tr>
     </thead>
     <tbody>
         {% for contribution in contributions %}
@@ -10,7 +11,7 @@
             {% if show_goal %}<td class="goal">{{ contribution.savings_goal.name }}</td>{% endif %}
             <td class="type">{{ contribution.get_transaction_type_display }}</td>
             <td class="amount num {% if contribution.transaction_type == 'withdrawal' %}negative{% else %}positive{% endif %}">{% if contribution.transaction_type == 'withdrawal' %}−{% else %}+{% endif %}{{ contribution.amount|floatformat:"2g" }}</td>
-            <td class="row-edit"><a href="{% url 'edit_transaction' contribution.id %}" aria-label="Edit {{ contribution.get_transaction_type_display|lower }} of {{ contribution.amount }} OMR on {{ contribution.date|date:'j M Y' }}">Edit</a></td>
+            <td class="row-edit"><a href="{% url 'edit_transaction' contribution.id %}" aria-label="Edit {{ contribution.get_transaction_type_display|lower }} of {{ contribution.amount }} Omani rials on {{ contribution.date|date:'j M Y' }}">Edit</a></td>
         </tr>
         {% endfor %}
     </tbody>

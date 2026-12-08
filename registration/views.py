@@ -3,6 +3,8 @@ from copy import copy
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.defaultfilters import date as format_date, floatformat, pluralize
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import HttpResponse
 from django.forms import inlineformset_factory
 from django.contrib.auth.forms import UserCreationForm
@@ -25,24 +27,31 @@ def home(request):
     today = date.today()
     total_saved = 0
     total_target = 0
+    total_funded = 0  # each goal counts up to its own target, so a surplus can't mask a gap
     goal_progress = []
 
     for g in goals:
         contributed = g.get_total_contributed()
         total_saved += contributed
         total_target += g.target_amount
-        percentage = (contributed / g.target_amount * 100) if g.target_amount > 0 else 0
-        goal_progress.append({'goal': g, 'percentage': percentage})
+        total_funded += min(contributed, g.target_amount)
+        goal_progress.append({'goal': g, 'percentage': g.percentage_of_target(contributed),
+                              'remaining': max(0, g.target_amount - contributed)})
 
-    goal_progress.sort(key=lambda gp: gp['percentage'], reverse=True)
+    # Unfinished goals first, most urgent at the top
+    goal_progress.sort(key=lambda gp: (gp['percentage'] >= 100, gp['goal'].target_date))
 
     incomplete = [gp for gp in goal_progress if gp['percentage'] < 100]
-    upcoming_goal = None
-    if incomplete:
-        soonest = min(incomplete, key=lambda gp: gp['goal'].target_date)['goal']
-        upcoming_goal = {'goal': soonest, 'days_left': (soonest.target_date - today).days}
+    def timing(gp):
+        days_left = (gp['goal'].target_date - today).days
+        return {'goal': gp['goal'], 'days_left': days_left, 'days_overdue': -days_left}
 
-    overall_percentage = (total_saved / total_target * 100) if total_target > 0 else 0
+    ahead = [timing(gp) for gp in incomplete if gp['goal'].target_date >= today]
+    overdue = [timing(gp) for gp in incomplete if gp['goal'].target_date < today]
+    upcoming_goal = (ahead or overdue or [None])[0]
+    also_overdue = overdue if ahead else []
+
+    overall_percentage = int(total_funded * 100 // total_target) if total_target > 0 else 0
 
     return render(request, 'home.html', {
         'has_goals': True,
@@ -52,6 +61,7 @@ def home(request):
         'overall_percentage': overall_percentage,
         'goal_progress': goal_progress,
         'upcoming_goal': upcoming_goal,
+        'also_overdue': also_overdue,
     })
 
 def register(request):
@@ -72,6 +82,10 @@ def login_view(request):
         user = authenticate(request, username= email, password= password)
         if user is not None:
             login(request, user)
+            next_url = request.GET.get('next', '')
+            if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+                return redirect(next_url)
             return redirect('home')
         else:
             messages.error(request, 'Invalid email or password')
@@ -103,8 +117,11 @@ def manage_savings_goal(request, goal_id=None):
             if goal is None:  # Only set the user if creating a new goal
                 savings_goal.user = request.user
             savings_goal.save()
-            messages.success(request, 'Goal updated.' if goal else 'Goal created. You can now add a contribution.')
-            return redirect('manage_savings_goal')  # Redirect to the list or create page
+            if goal:
+                messages.success(request, 'Goal updated.')
+                return redirect('manage_savings_goal')
+            messages.success(request, 'Goal created. Add your first deposit.')
+            return redirect('goal_details', savings_goal.id)
 
     else:
         form = SavingsGoalForm(instance=goal)
@@ -124,7 +141,7 @@ def manage_savings_goal(request, goal_id=None):
 
     goals = list(goals_qs)
     for g in goals:
-        g.progress_percentage = (g.get_total_contributed() / g.target_amount * 100) if g.target_amount > 0 else 0
+        g.progress_percentage = g.percentage_of_target(g.get_total_contributed())
 
     if sort_by in ('progress_desc', 'progress_asc'):
         goals.sort(key=lambda g: g.progress_percentage, reverse=(sort_by == 'progress_desc'))
@@ -149,7 +166,7 @@ def delete_goals(request):
             for goal in goals:
                 transactions = goal.contributions.count()
                 items.append((goal.name, f"{transactions} transaction{pluralize(transactions)}, "
-                                         f"{floatformat(goal.get_total_contributed(), '2g')} OMR saved"))
+                                         f"{floatformat(goal.get_total_contributed(), '2g')} Omani rials saved"))
             return render(request, 'confirm_delete.html', {
                 'heading': f'Delete {items[0][0]}?' if count == 1 else f'Delete {count} goals?',
                 'consequence': "The transaction history goes too. This can't be undone",
@@ -159,7 +176,10 @@ def delete_goals(request):
                 'cancel_url': reverse('manage_savings_goal'),
             })
         goals.delete()
-        messages.success(request, f'{count} goal(s) deleted.' if count else 'No goals selected.')
+        if count:
+            messages.success(request, f'{count} goal{pluralize(count)} deleted.')
+        else:
+            messages.info(request, 'No goals selected.')
     return redirect('manage_savings_goal')
 
 # View for making contributions and viewing contributions history
@@ -169,17 +189,31 @@ def contribute(request):
         form = ContributionForm(request.POST, user=request.user)
         if form.is_valid():
             saved = form.save()
-            messages.success(request, 'Transaction saved.')
+            goal = saved.savings_goal
+            total = goal.get_total_contributed()
+            amount = floatformat(saved.amount, '2g')
+            moved = f'−{amount} OMR from' if saved.transaction_type == Contribution.WITHDRAWAL else f'+{amount} OMR to'
+            status = ('Fully funded.' if total >= goal.target_amount
+                      else f"{floatformat(goal.target_amount - total, '2g')} OMR to go.")
+            messages.success(request, f'{moved} {goal.name}. {status}')
             # Back to the same page, with the same goal still chosen
             return redirect(f"{reverse('contribute')}?goal={saved.savings_goal_id}")
     else:
         form = ContributionForm(user=request.user, initial={'savings_goal': request.GET.get('goal')})
 
     # Fetch all contributions and goals for the current user
-    contributions = Contribution.objects.filter(savings_goal__user=request.user).order_by('-date')
+    contributions = (Contribution.objects.filter(savings_goal__user=request.user)
+                     .select_related('savings_goal').order_by('-date'))
     goals = SavingsGoal.objects.filter(user=request.user)
+    total_count = contributions.count()
+    show_all = 'all' in request.GET
+    if not show_all:
+        contributions = contributions[:10]
 
-    return render(request, 'contribute.html', {'form': form, 'goals': goals, 'contributions': contributions})
+    return render(request, 'contribute.html', {
+        'form': form, 'goals': goals, 'contributions': contributions,
+        'total_count': total_count, 'has_more': not show_all and total_count > 10,
+    })
 
 @login_required(login_url='login')
 def edit_transaction(request, transaction_id):
@@ -252,18 +286,26 @@ def build_contribution_chart(contributions_ascending, target):
             'is_withdrawal': is_withdrawal,
             'date': c.date,
             'show_date': len(items) <= 8 or i in (0, len(items) - 1),
-            'tooltip': f"{c.date:%d %b %Y} — {'−' if is_withdrawal else '+'}{c.amount} OMR",
+            'tooltip': f"{timezone.localtime(c.date):%d %b %Y} — {'−' if is_withdrawal else '+'}{c.amount} OMR",
         })
         previous = balance
     line += " H100"
+
+    grid = [{'y': y(target * f), 'value': target * f, 'is_target': f == 1, 'show_label': False}
+            for f in (0, .25, .5, .75, 1)]
+    # Label the target and zero first, then any gridline with room to spare
+    placed = []
+    for i in (4, 0, 2, 1, 3):
+        if all(abs(grid[i]['y'] - other) >= 7 for other in placed):
+            grid[i]['show_label'] = True
+            placed.append(grid[i]['y'])
 
     return {
         'line': line,
         'area': f"{line} V{y(0)} H0 Z",
         'points': points,
         'drops': drops,
-        'grid': [{'y': y(target * f), 'value': target * f, 'is_target': f == 1}
-                 for f in (0, .25, .5, .75, 1)],
+        'grid': grid,
         'last_y': y(balances[-1]),
         'has_withdrawals': bool(drops),
     }
@@ -279,6 +321,8 @@ def goal_details(request, goal_id):
         'goal': goal,
         'contributions': contributions,
         'total_contributed': total_contributed,
+        'percentage': goal.percentage_of_target(total_contributed),
+        'surplus': max(0, total_contributed - goal.target_amount),
         'chart': chart,
     })
 
@@ -302,7 +346,7 @@ def progress(request):
         # Calculates the remaining amount needed to reach the goal
         remaining_amount = max(0, goal.target_amount - total_contributed)
         # Calculates the progress percentage
-        progress_percentage = (total_contributed / goal.target_amount) * 100 if goal.target_amount > 0 else 0
+        progress_percentage = goal.percentage_of_target(total_contributed)
         # Calculates the number of days left until the target date
         days_left = (goal.target_date - today).days
 
@@ -317,6 +361,7 @@ def progress(request):
             'goal': goal,
             'total_contributed': total_contributed,
             'remaining_amount': remaining_amount,
+            'surplus': max(0, total_contributed - goal.target_amount),
             'progress_percentage': progress_percentage,
             'days_left': days_left,
             'milestone': milestone,
@@ -366,6 +411,10 @@ def manage_wishlist(request, item_id=None):
     else:
         items = sorted(items_qs, key=lambda i: (i.is_achieved, priority_order.get(i.priority, 1)))
 
+    for wish in items:
+        if wish.linked_goal:
+            wish.goal_funded = wish.linked_goal.get_total_contributed() >= wish.linked_goal.target_amount
+
     return render(request, 'wishlist.html', {
         'form': form,
         'item': item,
@@ -381,8 +430,22 @@ def delete_wishlist_items(request):
         items_to_delete = request.POST.getlist('items_to_delete')
         items = WishlistItem.objects.filter(id__in=items_to_delete, user=request.user)
         count = items.count()
+        if count and 'confirm' not in request.POST:
+            rows = [(item.name, f"About {floatformat(item.estimated_cost, '2g')} OMR"
+                     if item.estimated_cost is not None else 'No estimated cost') for item in items]
+            return render(request, 'confirm_delete.html', {
+                'heading': f'Delete {rows[0][0]}?' if count == 1 else f'Delete {count} wishlist items?',
+                'consequence': "This can't be undone. Linked savings goals are kept",
+                'items': rows,
+                'hidden': [('items_to_delete', item.id) for item in items] + [('confirm', '1')],
+                'button': f'Delete item{pluralize(count)}',
+                'cancel_url': reverse('manage_wishlist'),
+            })
         items.delete()
-        messages.success(request, f'{count} item(s) deleted.' if count else 'No items selected.')
+        if count:
+            messages.success(request, f'{count} item{pluralize(count)} deleted.')
+        else:
+            messages.info(request, 'No items selected.')
     return redirect('manage_wishlist')
 
 @login_required(login_url='login')
@@ -414,13 +477,13 @@ def start_saving_for_wishlist_item(request, item_id):
             )
             item.linked_goal = goal
             item.save()
-            messages.success(request, 'Savings goal created from your wishlist item.')
-            return redirect('manage_wishlist')
+            messages.success(request, 'Goal created from your wishlist. Add your first deposit.')
+            return redirect('goal_details', goal.id)
     else:
         form = StartSavingForm(initial={
             'name': item.name,
             'category': 'other',
-            'target_amount': item.estimated_cost or 0,
+            'target_amount': item.estimated_cost or None,
             'target_date': date.today() + timedelta(days=90),
         })
 

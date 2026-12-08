@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.db.models import Sum, Case, When, F
 from django.core.validators import MinValueValidator
@@ -28,6 +30,10 @@ class SavingsGoal(models.Model):
     def __str__(self):
         return self.name
 
+    def percentage_of_target(self, contributed):
+        """Whole percent, rounded down so 99.6% never reads as funded."""
+        return int(contributed * 100 // self.target_amount) if self.target_amount > 0 else 0
+
     def get_total_contributed(self):
         """Net amount saved towards this goal: deposits minus withdrawals."""
         result = self.contributions.aggregate(
@@ -52,7 +58,7 @@ class Contribution(models.Model):
     ]
 
     savings_goal = models.ForeignKey(SavingsGoal, related_name='contributions', on_delete=models.CASCADE)
-    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     transaction_type = models.CharField(max_length=10, choices=TRANSACTION_TYPE_CHOICES, default=DEPOSIT)
     date = models.DateTimeField(auto_now_add=True)
 

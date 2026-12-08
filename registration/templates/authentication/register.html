@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign up · Savings Tracker</title>
@@ -18,43 +19,48 @@
                 <div class="brand">{% include '_mark.html' %}Savings Tracker</div>
                 <h1>Create your account</h1>
 
-                {% if form.errors %}
-                    <ul class="errorlist">
-                        {% for field in form %}
-                            {% for error in field.errors %}
-                                <li>{{ field.label }}: {{ error }}</li>
-                            {% endfor %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}
-                            <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
+                {{ form.non_field_errors }}
 
                 <form method="POST" action="">
                     {% csrf_token %}
-                    <p>
+                    <div class="field">
                         <label for="{{ form.username.id_for_label }}">Username</label>
                         {{ form.username }}
-                    </p>
-                    <p>
+                        {{ form.username.errors }}
+                    </div>
+                    <div class="field">
                         <label for="{{ form.email.id_for_label }}">Email</label>
                         {{ form.email }}
-                    </p>
-                    <p>
+                        {{ form.email.errors }}
+                    </div>
+                    <div class="field">
                         <label for="{{ form.password1.id_for_label }}">Password</label>
                         {{ form.password1 }}
-                    </p>
-                    <p>
+                        <span class="help" id="{{ form.password1.auto_id }}_helptext">At least 8 characters, not all numbers, and not a common password</span>
+                        {{ form.password1.errors }}
+                    </div>
+                    <div class="field">
                         <label for="{{ form.password2.id_for_label }}">Confirm password</label>
                         {{ form.password2 }}
-                    </p>
+                        {{ form.password2.errors }}
+                    </div>
                     <button type="submit" class="btn btn-block">Create account</button>
                 </form>
 
                 <div class="auth-switch">Already have an account? <a href="{% url 'login' %}">Log in</a></div>
+                {% include '_rights.html' %}
             </div>
         </main>
     </div>
+    <script>
+    document.querySelectorAll('[aria-invalid="true"]').forEach(function (input) {
+        var list = input.parentNode.querySelector('.errorlist');
+        if (!list) return;
+        list.id = list.id || input.id + '_error';
+        input.setAttribute('aria-describedby', list.id);
+    });
+    var invalid = document.querySelector('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    </script>
 </body>
 </html>

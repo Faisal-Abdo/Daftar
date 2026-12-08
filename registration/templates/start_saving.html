@@ -25,15 +25,17 @@
     if (!monthly || !targetAmount || !targetDate) return;
 
     var dateEditedByUser = false;
+    var defaultDate = targetDate.value;
     targetDate.addEventListener('input', function () { dateEditedByUser = true; });
 
     function suggestDate() {
         if (dateEditedByUser) return;
         var amount = parseFloat(targetAmount.value);
         var perMonth = parseFloat(monthly.value);
-        if (!amount || !perMonth || perMonth <= 0) return;
+        var months = amount > 0 && perMonth > 0 ? Math.ceil(amount / perMonth) : 0;
+        // Past 50 years a date is no help; fall back to the starting suggestion
+        if (!months || months > 600) { targetDate.value = defaultDate; return; }
 
-        var months = Math.ceil(amount / perMonth);
         var today = new Date();
         var suggested = new Date(today.getFullYear(), today.getMonth() + months, 1);
         var lastDay = new Date(suggested.getFullYear(), suggested.getMonth() + 1, 0).getDate();

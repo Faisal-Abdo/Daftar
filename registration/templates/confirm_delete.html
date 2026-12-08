@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load currency %}
 
 {% block title %}{{ heading }} · Savings Tracker{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <h1>{{ heading }}</h1>
-    <p>{{ consequence }}</p>
+    <p>{{ consequence|rial_text }}</p>
 </div>
 
 <div class="card">
@@ -13,8 +14,8 @@
         {% for name, detail in items %}
         <li class="row">
             <div>
-                <div class="row-name">{{ name }}</div>
-                <div class="meta">{{ detail }}</div>
+                <div class="row-name">{{ name|rial_text }}</div>
+                <div class="meta">{{ detail|rial_text }}</div>
             </div>
         </li>
         {% endfor %}

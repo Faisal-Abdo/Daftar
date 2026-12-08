@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="{% static 'registration/images/favicon.svg' %}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log in · Savings Tracker</title>
@@ -38,7 +39,7 @@
                 <div class="auth-switch"><a href="{% url 'password_reset' %}">Forgot your password?</a></div>
 
                 <div class="auth-switch">No account yet? <a href="{% url 'register' %}">Sign up</a></div>
-                <p class="auth-rights">&copy; {% now "Y" %} Faisal Al Busaidi Product Line. All Rights Reserved.</p>
+                {% include '_rights.html' %}
             </div>
         </main>
     </div>
