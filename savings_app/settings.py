@@ -92,6 +92,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Take the write lock when a transaction starts, so two requests that
+        # check a goal's balance cannot both pass before either saves
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
     }
 }
 

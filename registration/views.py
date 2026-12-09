@@ -12,6 +12,8 @@ from django.contrib.auth.forms import UserCreationForm
 from .forms import CreateUserForm
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.transaction import atomic
+from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login, logout
 from .models import SavingsGoal, Contribution, WishlistItem
 from .forms import SavingsGoalForm, ContributionForm, WishlistItemForm, StartSavingForm
@@ -102,6 +104,7 @@ def login_view(request):
             messages.error(request, _('Invalid email or password'))
     return render(request, 'authentication/login.html', {'email': request.POST.get('email', '')})
 
+@require_POST
 def logoutUser(request):
     logout(request)
     return redirect('login')
@@ -225,8 +228,9 @@ def delete_goals(request):
 def contribute(request):
     if request.method == 'POST':
         form = ContributionForm(request.POST, user=request.user)
-        if form.is_valid():
-            saved = form.save()
+        with atomic():
+            saved = form.save() if form.is_valid() else None
+        if saved:
             goal = saved.savings_goal
             total = goal.get_total_contributed()
             details = {'amount': floatformat(saved.amount, '2g'), 'goal': goal.name}
@@ -263,8 +267,9 @@ def edit_transaction(request, transaction_id):
         return redirect('edit_expense', transaction.expense.id)
     # The form writes into a copy, so the page keeps describing the saved record
     form = ContributionForm(request.POST or None, instance=copy(transaction), user=request.user)
-    if form.is_valid():
-        saved = form.save()
+    with atomic():
+        saved = form.save() if form.is_valid() else None
+    if saved:
         messages.success(request, _('Transaction updated.'))
         return redirect('goal_details', saved.savings_goal_id)
     return render(request, 'edit_transaction.html', {'form': form, 'transaction': transaction})
@@ -290,7 +295,7 @@ def delete_transaction(request, transaction_id):
             else _("%(goal)s will show %(amount)s OMR saved. This can't be undone")
             % {'goal': goal.name, 'amount': floatformat(balance_after, '2g')}),
         'items': [(f"{floatformat(transaction.amount, '2g')} OMR",
-                   f"{format_date(transaction.date, _('j M Y, H:i'))} · {goal.name}")],
+                   f"{format_date(timezone.localtime(transaction.date), _('j M Y, H:i'))} · {goal.name}")],
         'button': None if blocked else (_('Delete withdrawal') if is_withdrawal else _('Delete deposit')),
         'cancel_url': reverse('goal_details', args=[goal.id]),
     })

@@ -30,6 +30,8 @@ def month(request):
         shown = datetime.strptime(request.GET.get('month', ''), '%Y-%m').date()
     except ValueError:
         shown = this_month
+    if shown.year < 1900:
+        shown = this_month
     shown = min(shown, this_month)
     return render(request, 'expenses/month.html', {
         'summary': month_summary(request.user, shown),
@@ -61,8 +63,9 @@ def _saved_message(user, expense):
 @login_required(login_url='login')
 def add_expense(request):
     form = ExpenseForm(request.POST or None, user=request.user)
-    if form.is_valid():
-        expense = form.save()
+    with transaction.atomic():
+        expense = form.save() if form.is_valid() else None
+    if expense:
         messages.success(request, _saved_message(request.user, expense))
         return redirect(_month_url(expense.spent_on))
     return render(request, 'expenses/expense_form.html', {'form': form})
@@ -76,8 +79,9 @@ def edit_expense(request, expense_id):
         return redirect('edit_payment', expense.debt_payment.id)
     # The form writes into a copy, so the page keeps describing the saved record
     form = ExpenseForm(request.POST or None, instance=copy(expense), user=request.user)
-    if form.is_valid():
-        saved = form.save()
+    with transaction.atomic():
+        saved = form.save() if form.is_valid() else None
+    if saved:
         messages.success(request, _('Expense updated.'))
         return redirect(_month_url(saved.spent_on))
     return render(request, 'expenses/expense_form.html', {

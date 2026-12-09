@@ -30,7 +30,7 @@
                 <a href="{% url 'manage_savings_goal' %}"{% if page == 'manage_savings_goal' or page == 'goal_details' %} aria-current="page"{% endif %}>{% trans "Goals" %}</a>
                 <a href="{% url 'manage_wishlist' %}"{% if page == 'manage_wishlist' or page == 'start_saving_for_wishlist_item' %} aria-current="page"{% endif %}>{% trans "Wishlist" %}</a>
                 <a href="{% url 'contribute' %}"{% if page == 'contribute' %} aria-current="page"{% endif %}>{% trans "Transactions" %}</a>
-                <a href="{% url 'logout' %}" class="logout">{% trans "Log out" %}</a>
+                <form method="post" action="{% url 'logout' %}" class="logout-form">{% csrf_token %}<button type="submit" class="logout">{% trans "Log out" %}</button></form>
                 {% include '_language.html' %}
             </div>
         </div>

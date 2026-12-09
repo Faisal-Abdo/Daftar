@@ -69,7 +69,10 @@ class PaymentForm(forms.ModelForm):
         self.initial['count_as_expense'] = bool(self.instance.expense)
 
     def clean_paid_on(self):
-        return not_in_future(self.cleaned_data['paid_on'])
+        paid_on = not_in_future(self.cleaned_data['paid_on'])
+        if paid_on < self.instance.debt.borrowed_on:
+            raise forms.ValidationError(_('The payment cannot be before the date borrowed'))
+        return paid_on
 
     def clean_amount(self):
         amount = self.cleaned_data['amount']

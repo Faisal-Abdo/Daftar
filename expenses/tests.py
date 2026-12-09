@@ -70,6 +70,12 @@ class LoggingTests(ExpenseTestCase):
 
 
 class MonthAndBudgetTests(ExpenseTestCase):
+    def test_a_month_far_in_the_past_falls_back_to_this_month(self):
+        for month in ('0001-01', '0002-01', '1800-12'):
+            response = self.client.get(reverse('expenses') + f'?month={month}')
+            self.assertEqual(response.status_code, 200, month)
+            self.assertEqual(response.context['summary']['month'], timezone.localdate().replace(day=1), month)
+
     def test_month_totals_and_budget_status(self):
         last_month = self.today.replace(day=1) - timedelta(days=1)
         self.client.post(reverse('budgets'), {'food': '40', 'transport': '100'})

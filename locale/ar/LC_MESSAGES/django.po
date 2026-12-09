@@ -1677,3 +1677,7 @@ msgstr[3] "بقي %(count)s أيام"
 msgstr[4] "بقي %(count)s يومًا"
 msgstr[5] "بقي %(count)s يوم"
 
+#: debts/forms.py:74
+msgid "The payment cannot be before the date borrowed"
+msgstr "لا يمكن أن يسبق تاريخ الدفعة تاريخ الاستدانة"
+

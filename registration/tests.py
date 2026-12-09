@@ -1,9 +1,10 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Contribution, SavingsGoal, WishlistItem
 
@@ -129,6 +130,25 @@ class SignInTests(TestCase):
         response = self.client.post(reverse('login'), {'email': 'SAME@example.com', 'password': 'second-password'})
         self.assertRedirects(response, reverse('home'))
         self.assertEqual(int(self.client.session['_auth_user_id']), two.pk)
+
+    def test_deactivated_accounts_cannot_sign_in_or_stay_signed_in(self):
+        user = User.objects.create_user('gone', 'gone@example.com', self.password)
+        self.assertTrue(self.client.login(username='gone@example.com', password=self.password))
+        self.assertEqual(self.client.get(reverse('home')).status_code, 200)
+        user.is_active = False
+        user.save()
+        self.assertRedirects(self.client.get(reverse('home')), reverse('login') + '?next=/home/')
+        response = self.client.post(reverse('login'), {'email': 'gone@example.com', 'password': self.password})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(reverse('home')).status_code, 302)
+
+    def test_logging_out_needs_a_post(self):
+        User.objects.create_user('saver', 'saver@example.com', self.password)
+        self.client.login(username='saver@example.com', password=self.password)
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        self.assertEqual(self.client.get(reverse('home')).status_code, 200)
+        self.assertRedirects(self.client.post(reverse('logout')), reverse('login'))
+        self.assertEqual(self.client.get(reverse('home')).status_code, 302)
 
     def test_signed_out_visitors_are_sent_to_login(self):
         urls = [reverse(n) for n in ('home', 'contribute', 'manage_wishlist', 'delete_wishlist_items')]
@@ -292,6 +312,15 @@ class PolishTests(TestCase):
         self.assertTrue(WishlistItem.objects.filter(pk=item.pk).exists())
         self.client.post(url, {'items_to_delete': [item.id], 'confirm': '1'})
         self.assertFalse(WishlistItem.objects.filter(pk=item.pk).exists())
+
+    def test_delete_page_shows_local_time_like_the_ledger(self):
+        goal = self._goal()
+        late = timezone.make_aware(datetime(2026, 3, 4, 23, 30))  # 19:30 UTC
+        entry = Contribution.objects.create(savings_goal=goal, amount=5)
+        Contribution.objects.filter(pk=entry.pk).update(date=late)
+        page = self.client.get(reverse('delete_transaction', args=[entry.pk]))
+        self.assertContains(page, '4 Mar 2026, 23:30')
+        self.assertNotContains(page, '19:30')
 
     def test_history_is_short_until_asked_for(self):
         goal = self._goal()

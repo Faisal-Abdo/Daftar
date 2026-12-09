@@ -94,6 +94,14 @@ class PaymentTests(DebtTestCase):
         self.pay(debt, '300', url=edit)  # the old 250 is available again
         self.assertEqual(debt.remaining(), 0)
 
+    def test_cannot_pay_before_the_debt_was_borrowed(self):
+        debt = self.debt()
+        response = self.pay(debt, '10', paid_on=self.today - timedelta(days=400), as_expense=True)
+        self.assertContains(response, 'The payment cannot be before the date borrowed')
+        self.assertFalse(Payment.objects.exists() or Expense.objects.exists())
+        self.pay(debt, '10', paid_on=debt.borrowed_on)  # the same day is fine
+        self.assertEqual(Payment.objects.count(), 1)
+
     def test_payment_counts_as_an_expense_only_when_asked(self):
         debt = self.debt()
         self.pay(debt, '50')

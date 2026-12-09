@@ -8,13 +8,6 @@ class EmailBackend(ModelBackend):
             return None
         # Older accounts may share an email, so try the password against each match
         for user in UserModel.objects.filter(email__iexact=username):
-            if user.check_password(password):
+            if user.check_password(password) and self.user_can_authenticate(user):
                 return user
         return None
-
-    def get_user(self, user_id):
-        UserModel = get_user_model()
-        try:
-            return UserModel.objects.get(pk=user_id)
-        except UserModel.DoesNotExist:
-            return None
