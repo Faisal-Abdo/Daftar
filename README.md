@@ -1,6 +1,6 @@
 # Daftar
 
-Daftar (دفتر, a ledger notebook) is a Django app for keeping track of your money in Omani rial: what you spend, what you owe and what you are saving for. It works in English and in Arabic, right to left.
+Daftar is a Django app that tracks spending, debts and savings goals in Omani rial. The name دفتر means a ledger notebook. The app works in English and in right-to-left Arabic.
 
 ![The Daftar dashboard](docs/screenshots/dashboard.png)
 
@@ -11,24 +11,24 @@ Daftar (دفتر, a ledger notebook) is a Django app for keeping track of your m
 **Spending**
 - Log expenses by category, such as food, transport, car repairs and bills, and look back month by month.
 - Set a monthly budget for each category and see what is left, or how far over you are.
-- Pay an expense from a savings goal, and a matching withdrawal is recorded on that goal.
+- Pay an expense from a savings goal. The app records a matching withdrawal on that goal.
 
 **Debts**
 - Record money you owe, with an optional due date and note.
-- Pay it back in parts and see what is left. Overdue debts stand out, and settled debts move to their own list.
+- Pay it back in parts and see what is left. Overdue debts are marked in red, and settled debts are listed separately.
 - Count a payment as an expense if you want it in your monthly spending.
 
 **Savings**
 - Set goals with a target amount and date, and log deposits and withdrawals.
-- A balance chart for each goal, and progress bars notched at 25, 50 and 75%.
+- Each goal has a balance chart and a progress bar with notches at 25, 50 and 75%.
 - Mark a goal as completed once it has reached its target, so spending from it no longer lowers its progress.
 - Keep a wishlist, and turn an item into a savings goal with a suggested target date.
 
-**Everything else**
-- A dashboard with total saved, spending this month against budget, what you owe and the nearest target date.
-- Sign up and log in with an email address, with password reset by email.
-- English and Arabic, with a switch on every page. Amounts keep Western digits and the rial symbol.
-- A layout that works from phones to desktops.
+**Dashboard, accounts and display**
+- The dashboard shows total saved, spending this month against budget, what you owe and the nearest target date.
+- Sign up and log in with an email address. Reset a forgotten password by email.
+- Switch between English and Arabic on any page. Amounts use Western digits and the rial symbol.
+- The layout adapts to phone and desktop screens.
 
 ## Screenshots
 
@@ -50,8 +50,8 @@ On a phone:
 ## Built with
 
 - Python and Django 5.2, with SQLite as the database
-- Plain HTML templates and one stylesheet, with no JavaScript framework
-- IBM Plex Sans, Sans Arabic and Mono, loaded from Google Fonts
+- Django HTML templates and one stylesheet, with no JavaScript framework
+- IBM Plex Sans, IBM Plex Sans Arabic and IBM Plex Mono, loaded from Google Fonts
 
 ## Getting started
 
@@ -86,11 +86,11 @@ You need Python 3.10 or newer and Git.
 
 Choose **Sign up** on the login page to create your account. To use the admin site at `/admin/`, create an administrator with `python manage.py createsuperuser`.
 
-## Good to know
+## Notes
 
-- **Password reset emails** are printed in the terminal where the server runs. To send real email, set up SMTP in `savings_app/settings.py` (`EMAIL_BACKEND` and the `EMAIL_*` settings).
-- **This is a development setup.** Before putting it online, turn off `DEBUG`, set `ALLOWED_HOSTS` and move to a production database and web server.
-- **Amounts** are stored with two decimals.
+- Password reset emails print in the terminal where the server runs. To send real email, set `EMAIL_BACKEND` and the other `EMAIL_*` settings in `savings_app/settings.py`.
+- The app is set up for development. Before you put it online, turn off `DEBUG`, set `ALLOWED_HOSTS`, and switch to a production database and web server.
+- Amounts are stored with two decimal places, so 0.001 OMR cannot be recorded.
 
 ## Tests
 
@@ -102,7 +102,7 @@ The tests cover accounts, goals, expenses, debts and the Arabic screens, includi
 
 ## Translations
 
-The Arabic text lives in `locale/ar/LC_MESSAGES/django.po`. After adding or changing messages, with GNU gettext installed:
+The Arabic text is in `locale/ar/LC_MESSAGES/django.po`. After you add or change messages, run these commands with GNU gettext installed:
 
 ```
 django-admin makemessages -l ar
@@ -121,4 +121,4 @@ django-admin compilemessages
 
 ## Contact
 
-If you have any questions or issues, please feel free to contact me at [faisalalbusaidy2015@gmail.com].
+For questions or issues, email faisalalbusaidy2015@gmail.com.
