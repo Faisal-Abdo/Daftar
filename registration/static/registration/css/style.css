@@ -1,12 +1,12 @@
 /* Daftar — shared design system
-   World: a bank passbook. Neutral paper, ruled rows, columns of figures,
-   one green cover. Signature: progress bars notched at 25, 50 and 75%. */
+   World: a ledger notebook (a daftar). Neutral paper, ruled rows, columns of
+   figures, one green cover. Signature: progress bars notched at 25, 50 and 75%. */
 
 :root {
-    --bg: #f2f1e9;
-    --surface: #fffefa;
-    --raised: #e8ede5;
-    --track: #cfdbd1;
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --raised: #eeeeec;
+    --track: #dde2de;
     --line: rgba(23, 23, 23, .08);
     --line-strong: rgba(23, 23, 23, .16);
     --field-line: #808881; /* 3:1 against the page and cards */
@@ -104,14 +104,14 @@ p { text-wrap: pretty; }
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--accent-dark);
-    color: #fff;
-    border-bottom: 0;
+    background: var(--surface);
+    color: var(--text);
+    border-bottom: 1px solid var(--line);
 }
 
 .app-nav-inner {
     max-width: 1120px;
-    min-height: 72px;
+    min-height: 64px;
     margin: 0 auto;
     padding: 0 24px;
     display: flex;
@@ -130,9 +130,6 @@ p { text-wrap: pretty; }
     white-space: nowrap;
 }
 
-.app-nav .brand { color: #fff; }
-.app-nav .brand svg { color: #bcdccb; }
-
 .brand svg { color: var(--accent); }
 
 .links {
@@ -147,22 +144,21 @@ p { text-wrap: pretty; }
     height: 32px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
-    color: #dbeae1;
+    color: var(--text-2);
     font-size: 14px;
     text-decoration: none;
     transition: background-color .15s var(--ease), color .15s var(--ease);
 }
 
-.links a:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.links a:hover { background: var(--raised); color: var(--text); }
 
 .links a[aria-current="page"] {
-    background: #e4f0e6;
-    color: var(--accent-dark);
+    background: var(--raised);
+    color: var(--text);
     font-weight: 500;
 }
 
-.links a.logout { margin-inline-start: 12px; color: #dbeae1; }
-.app-nav :focus-visible,
+.links a.logout { margin-inline-start: 12px; color: var(--muted); }
 .cover :focus-visible,
 .welcome :focus-visible,
 .auth-cover :focus-visible { outline-color: #fff; }
@@ -677,9 +673,8 @@ ul.errorlist {
     cursor: pointer;
 }
 
+.language-switch button:hover { background: var(--raised); color: var(--text); }
 .links .language-switch { margin-inline-start: 4px; }
-.links .language-switch button { border-color: rgba(255, 255, 255, .32); color: #dbeae1; }
-.links .language-switch button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 .auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
 .auth-top form { margin: 0; }
 
@@ -941,7 +936,7 @@ ul.errorlist {
         background: none;
         border: 0;
         border-radius: var(--radius-sm);
-        color: #fff;
+        color: var(--text-2);
         cursor: pointer;
     }
 
