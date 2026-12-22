@@ -6,9 +6,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
-from django.http import HttpResponse
-from django.forms import inlineformset_factory
-from django.contrib.auth.forms import UserCreationForm
 from .forms import CreateUserForm
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -310,10 +307,13 @@ def delete_transaction(request, transaction_id):
         messages.info(request, _('This withdrawal belongs to an expense. Change it here.'))
         return redirect('edit_expense', transaction.expense.id)
     goal = transaction.savings_goal
-    balance_after = goal.get_total_contributed() - transaction.signed_amount
-    blocked = balance_after < 0
+    # Check the balance and delete under one write lock, so a withdrawal can't slip in between
+    with atomic():
+        balance_after = goal.get_total_contributed() - transaction.signed_amount
+        blocked = balance_after < 0
+        if request.method == 'POST' and not blocked:
+            transaction.delete()
     if request.method == 'POST' and not blocked:
-        transaction.delete()
         messages.success(request, _('Transaction deleted.'))
         return redirect('goal_details', goal.id)
     is_withdrawal = transaction.transaction_type == Contribution.WITHDRAWAL

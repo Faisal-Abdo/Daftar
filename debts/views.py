@@ -36,8 +36,9 @@ def debt_details(request, debt_id):
 @login_required(login_url='login')
 def add_debt(request):
     form = DebtForm(request.POST or None, user=request.user, initial={'borrowed_on': timezone.localdate()})
-    if form.is_valid():
-        debt = form.save()
+    with transaction.atomic():
+        debt = form.save() if form.is_valid() else None
+    if debt:
         messages.success(request, _('Debt added.'))
         return redirect('debt_details', debt.id)
     return render(request, 'debts/debt_form.html', {'form': form})
@@ -48,8 +49,10 @@ def edit_debt(request, debt_id):
     debt = _owned_debt(request, debt_id)
     # The form writes into a copy, so the page keeps describing the saved record
     form = DebtForm(request.POST or None, instance=copy(debt), user=request.user)
-    if form.is_valid():
-        form.save()
+    # Check what is paid and save under one write lock, so a payment can't slip in between
+    with transaction.atomic():
+        saved = form.save() if form.is_valid() else None
+    if saved:
         messages.success(request, _('Debt updated.'))
         return redirect('debt_details', debt.id)
     return render(request, 'debts/debt_form.html', {'form': form, 'debt': debt})
@@ -75,8 +78,10 @@ def delete_debt(request, debt_id):
 def add_payment(request, debt_id):
     debt = _owned_debt(request, debt_id)
     form = PaymentForm(request.POST or None, debt=debt, initial={'paid_on': timezone.localdate()})
-    if form.is_valid():
-        payment = form.save()
+    # Check what is left and save under one write lock, so a double-click can't pay twice
+    with transaction.atomic():
+        payment = form.save() if form.is_valid() else None
+    if payment:
         left = debt.remaining()
         paid = _('%(amount)s OMR paid to %(lender)s.') % {
             'amount': floatformat(payment.amount, '2g'), 'lender': debt.lender}
@@ -90,8 +95,9 @@ def add_payment(request, debt_id):
 def edit_payment(request, payment_id):
     payment = _owned_payment(request, payment_id)
     form = PaymentForm(request.POST or None, instance=copy(payment), debt=payment.debt)
-    if form.is_valid():
-        form.save()
+    with transaction.atomic():
+        saved = form.save() if form.is_valid() else None
+    if saved:
         messages.success(request, _('Payment updated.'))
         return redirect('debt_details', payment.debt_id)
     return render(request, 'debts/payment_form.html', {
