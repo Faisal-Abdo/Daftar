@@ -19,8 +19,8 @@
     <div class="card"><div class="empty-state">{% trans "No debts recorded" %}. <a href="{% url 'add_debt' %}">{% trans "Add debt" %}</a></div></div>
 {% else %}
     <div class="cover">
-        <div class="label">{% trans "You owe" %}</div>
-        <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ summary.owed|floatformat:"2g" }}</bdi></div>
+        <div class="label">{% trans "You owe" %} {% include "_reveal.html" %}</div>
+        <div class="figure num masked"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ summary.owed|floatformat:"2g" }}</bdi></div>
         {% if summary.open %}
             <div class="sub">{% blocktrans count count=summary.open|length %}Across {{ count }} open debt{% plural %}Across {{ count }} open debts{% endblocktrans %}</div>
             <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=summary.percentage %}{{ percentage }}% paid back{% endblocktrans %}">
@@ -48,7 +48,7 @@
                         <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=debt.percentage %}{{ percentage }}% paid back{% endblocktrans %}">
                             <div class="progress-fill" style="width: {{ debt.percentage }}%;"></div>
                         </div>
-                        <div class="meta">{% blocktrans with left=debt.left|money total=debt.amount|money %}{{ left }} left of {{ total }}{% endblocktrans %}</div>
+                        <div class="meta masked">{% blocktrans with left=debt.left|money total=debt.amount|money %}{{ left }} left of {{ total }}{% endblocktrans %}</div>
                     </div>
                 </div>
                 <div class="row-actions">
@@ -69,7 +69,7 @@
             <li class="row">
                 <div>
                     <div class="row-name"><bdi>{{ debt.lender }}</bdi>{% if debt.note %}<span class="meta"><bdi>{{ debt.note }}</bdi></span>{% endif %}</div>
-                    <div class="meta">{{ debt.amount|money }}</div>
+                    <div class="meta masked">{{ debt.amount|money }}</div>
                 </div>
                 <div class="row-actions">
                     <a href="{% url 'debt_details' debt.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=debt.lender %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>

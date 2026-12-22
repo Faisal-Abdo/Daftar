@@ -22,6 +22,17 @@ from datetime import date, timedelta
 from debts.summary import debt_summary
 from expenses.summary import month_summary
 
+# shortcut: one payday for every user (this salary lands on the 25th–28th); make it a per-user setting if others use the app
+SALARY_DAY = 25
+
+
+def salary_month(moment):
+    """First day of the salary month a transaction belongs to: money before payday still comes from last month's salary."""
+    day = timezone.localtime(moment).date()
+    start = day.replace(day=1)
+    return start if day.day >= SALARY_DAY else (start - timedelta(days=1)).replace(day=1)
+
+
 # Create your views here.
 @login_required(login_url='login')
 def home(request):
@@ -62,6 +73,20 @@ def home(request):
     upcoming_goal = (ahead or overdue or [None])[0]
     also_overdue = overdue if ahead else []
 
+    # Deposits and withdrawals per salary month, newest first, for the last six months
+    by_month = {}
+    for c in Contribution.objects.filter(savings_goal__user=request.user):
+        row = by_month.setdefault(salary_month(c.date), {'deposited': 0, 'withdrawn': 0})
+        row['withdrawn' if c.transaction_type == Contribution.WITHDRAWAL else 'deposited'] += c.amount
+    monthly = []
+    month = today.replace(day=1)
+    for _ in range(6):
+        row = by_month.get(month, {'deposited': 0, 'withdrawn': 0})
+        monthly.append({'month': month, **row, 'net': row['deposited'] - row['withdrawn']})
+        month = (month - timedelta(days=1)).replace(day=1)
+    # Compare the latest salary that has arrived with the one before it
+    latest = 0 if monthly[0]['month'] == salary_month(timezone.now()) else 1
+
     overall_percentage = int(total_funded * 100 // total_target) if total_target > 0 else 0
 
     return render(request, 'home.html', {
@@ -73,6 +98,10 @@ def home(request):
         'goal_count': sum(not g.completed_on for g in goals),
         'overall_percentage': overall_percentage,
         'goal_progress': goal_progress,
+        'monthly': monthly,
+        'latest': monthly[latest],
+        'previous': monthly[latest + 1],
+        'net_change': monthly[latest]['net'] - monthly[latest + 1]['net'],
         'upcoming_goal': upcoming_goal,
         'also_overdue': also_overdue,
     })

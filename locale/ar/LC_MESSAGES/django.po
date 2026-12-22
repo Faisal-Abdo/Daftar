@@ -1681,3 +1681,38 @@ msgstr[5] "بقي %(count)s يوم"
 msgid "The payment cannot be before the date borrowed"
 msgstr "لا يمكن أن يسبق تاريخ الدفعة تاريخ الاستدانة"
 
+
+#: registration/templates/home.html
+msgid "Saved each month"
+msgstr "المدخرات كل شهر"
+
+#: registration/templates/home.html
+msgid "Net saved"
+msgstr "صافي المدخرات"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(month)s: %(amount)s more than %(last)s"
+msgstr "%(month)s: %(amount)s أكثر من %(last)s"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(month)s: %(amount)s less than %(last)s"
+msgstr "%(month)s: %(amount)s أقل من %(last)s"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(month)s: the same as %(last)s"
+msgstr "%(month)s: مثل %(last)s"
+
+#: registration/templates/home.html
+msgid "Each month runs from payday on the 25th, so money moved before payday counts toward the month before"
+msgstr "يبدأ كل شهر من يوم الراتب في 25، لذا تُحسب الأموال المنقولة قبل يوم الراتب ضمن الشهر السابق"
+
+#: registration/templates/_debt_card.html
+msgid "Show"
+msgstr "إظهار"
+
+#: registration/templates/_debt_card.html
+msgid "Hide"
+msgstr "إخفاء"

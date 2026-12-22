@@ -1,10 +1,10 @@
 {% load i18n %}
 {% load currency %}
 <div class="card spending-card">
-    <div class="label">{% trans "You owe" %}</div>
-    <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ owing.owed|floatformat:"2g" }}</bdi></div>
+    <div class="label">{% trans "You owe" %} {% include "_reveal.html" %}</div>
+    <div class="figure num masked"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ owing.owed|floatformat:"2g" }}</bdi></div>
     {% if owing.overdue %}
-        {% with late=owing.overdue.0 %}<div class="sub negative">{% blocktrans count count=late.days_overdue with lender=late.lender %}<bdi>{{ lender }}</bdi> is {{ count }} day overdue{% plural %}<bdi>{{ lender }}</bdi> is {{ count }} days overdue{% endblocktrans %}</div>{% endwith %}
+        {% with late=owing.overdue.0 %}<div class="sub negative masked">{% blocktrans count count=late.days_overdue with lender=late.lender %}<bdi>{{ lender }}</bdi> is {{ count }} day overdue{% plural %}<bdi>{{ lender }}</bdi> is {{ count }} days overdue{% endblocktrans %}</div>{% endwith %}
     {% elif owing.open %}
         <div class="sub">{% blocktrans count count=owing.open|length %}Across {{ count }} open debt{% plural %}Across {{ count }} open debts{% endblocktrans %}</div>
     {% else %}

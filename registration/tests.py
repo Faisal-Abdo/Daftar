@@ -335,3 +335,29 @@ class PolishTests(TestCase):
         self.assertRedirects(self.client.post(reverse('login') + '?next=/wishlist/', data), '/wishlist/')
         self.client.logout()
         self.assertRedirects(self.client.post(reverse('login') + '?next=https://example.org/', data), reverse('home'))
+
+
+class MonthlySavingsTests(TestCase):
+    def test_money_before_payday_counts_toward_the_month_before(self):
+        from .views import salary_month
+        at = lambda *d: timezone.make_aware(datetime(*d, 12))
+        self.assertEqual(salary_month(at(2026, 12, 24)), date(2026, 11, 1))
+        self.assertEqual(salary_month(at(2026, 12, 25)), date(2026, 12, 1))
+        self.assertEqual(salary_month(at(2026, 1, 3)), date(2025, 12, 1))
+
+    def test_dashboard_compares_the_latest_salary_month_with_the_one_before(self):
+        user = User.objects.create_user('saver', 's@example.com', 'pw')
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        goal = SavingsGoal.objects.create(user=user, name='Trip', target_amount=1000, target_date=date.today() + timedelta(days=90))
+        first = date.today().replace(day=1)
+        two_ago = ((first - timedelta(days=1)).replace(day=1) - timedelta(days=1)).replace(day=1)
+        at = lambda d, day: timezone.make_aware(datetime(d.year, d.month, day, 12))
+        for amount, kind, when in [(100, 'deposit', at(two_ago, 26)), (30, 'withdrawal', at(two_ago, 27)), (50, 'deposit', at(two_ago, 10))]:
+            c = Contribution.objects.create(savings_goal=goal, amount=amount, transaction_type=kind)
+            Contribution.objects.filter(pk=c.pk).update(date=when)
+        response = self.client.get(reverse('home'))
+        rows = {m['month']: (m['deposited'], m['withdrawn'], m['net']) for m in response.context['monthly']}
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(rows[two_ago], (100, 30, 70))  # paid on the 26th, so the 10th went to the month before
+        self.assertEqual(rows[first], (0, 0, 0))
+        self.assertIn(response.context['net_change'], (0, -70))  # the latest paid month is empty either way

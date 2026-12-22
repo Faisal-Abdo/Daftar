@@ -38,6 +38,31 @@
 {% if owing %}        {% include '_debt_card.html' %}
 {% endif %}    </div>
 
+    <div class="card">
+        <h2 class="card-title">{% trans "Saved each month" %}</h2>
+        {% with month=latest.month|date:"F" last=previous.month|date:"F" amount=net_change|money %}
+        <p class="sub{% if net_change < 0 %} negative{% elif net_change > 0 %} positive{% endif %}">{% if net_change > 0 %}{% blocktrans %}{{ month }}: {{ amount }} more than {{ last }}{% endblocktrans %}{% elif net_change < 0 %}{% blocktrans with amount=net_change|cut:"-"|money %}{{ month }}: {{ amount }} less than {{ last }}{% endblocktrans %}{% else %}{% blocktrans %}{{ month }}: the same as {{ last }}{% endblocktrans %}{% endif %}</p>
+        <p class="sub">{% trans "Each month runs from payday on the 25th, so money moved before payday counts toward the month before" %}</p>
+        {% endwith %}
+        <div class="ledger-scroll" tabindex="0" role="region" aria-label="{% trans 'Saved each month' %}">
+        <table class="ledger">
+            <thead>
+                <tr><th>{% trans "Month" %}</th><th class="amount">{% trans "Deposit" %} ({% rial %})</th><th class="amount">{% trans "Withdrawal" %} ({% rial %})</th><th class="amount">{% trans "Net saved" %} ({% rial %})</th></tr>
+            </thead>
+            <tbody>
+                {% for row in monthly %}
+                <tr>
+                    <td class="date">{{ row.month|date:"F Y" }}</td>
+                    <td class="amount num"><bdi dir="ltr">{{ row.deposited|floatformat:"2g" }}</bdi></td>
+                    <td class="amount num"><bdi dir="ltr">{{ row.withdrawn|floatformat:"2g" }}</bdi></td>
+                    <td class="amount num {% if row.net < 0 %}negative{% elif row.net > 0 %}positive{% endif %}"><bdi dir="ltr">{% if row.net < 0 %}−{% endif %}{{ row.net|floatformat:"2g"|cut:"-" }}</bdi></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
     <div class="dashboard-lower">
     <div class="card">
         <h2 class="card-title">{% trans "Progress by goal" %}</h2>

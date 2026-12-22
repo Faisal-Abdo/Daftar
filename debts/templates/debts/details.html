@@ -17,14 +17,14 @@
 </div>
 
 <div class="card balance">
-    <div class="label">{% trans "Left to pay" %}</div>
-    <div class="figure num"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ debt.left|floatformat:"2g" }}</bdi></div>
+    <div class="label">{% trans "Left to pay" %} {% include "_reveal.html" %}</div>
+    <div class="figure num masked"><bdi dir="ltr"><span class="unit">{% rial %}</span>{{ debt.left|floatformat:"2g" }}</bdi></div>
     <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=debt.percentage %}{{ percentage }}% paid back{% endblocktrans %}">
         <div class="progress-fill" style="width: {{ debt.percentage }}%;"></div>
     </div>
     <p class="sub balance-note">
         {% if not debt.left %}{% trans "Paid off" %}
-        {% else %}{% blocktrans with paid=debt.paid_amount|money total=debt.amount|money %}Paid {{ paid }} of {{ total }}{% endblocktrans %}{% if debt.days_overdue %} · <span class="negative">{% blocktrans count count=debt.days_overdue %}{{ count }} day overdue{% plural %}{{ count }} days overdue{% endblocktrans %}</span>{% endif %}{% endif %}
+        {% else %}<span class="masked">{% blocktrans with paid=debt.paid_amount|money total=debt.amount|money %}Paid {{ paid }} of {{ total }}{% endblocktrans %}</span>{% if debt.days_overdue %} · <span class="negative">{% blocktrans count count=debt.days_overdue %}{{ count }} day overdue{% plural %}{{ count }} days overdue{% endblocktrans %}</span>{% endif %}{% endif %}
     </p>
 </div>
 
@@ -40,7 +40,7 @@
                 <tr>
                     <td class="date">{{ payment.paid_on|date:"j M Y" }}{% if payment.expense %}<span class="ledger-sub">{% trans "Counted as an expense" %}</span>{% endif %}</td>
                     <td class="type">{% if payment.expense %}{% trans "Counted as an expense" %}{% endif %}</td>
-                    <td class="amount num">{{ payment.amount|floatformat:"2g" }}</td>
+                    <td class="amount num masked">{{ payment.amount|floatformat:"2g" }}</td>
                     <td class="row-edit"><a href="{% url 'edit_payment' payment.id %}" aria-label="{% blocktrans with amount=payment.amount date=payment.paid_on|date:'j M Y' %}Edit payment of {{ amount }} Omani rials on {{ date }}{% endblocktrans %}">{% trans "Edit" %}</a></td>
                 </tr>
                 {% endfor %}
