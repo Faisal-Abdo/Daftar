@@ -361,3 +361,19 @@ class MonthlySavingsTests(TestCase):
         self.assertEqual(rows[two_ago], (100, 30, 70))  # paid on the 26th, so the 10th went to the month before
         self.assertEqual(rows[first], (0, 0, 0))
         self.assertIn(response.context['net_change'], (0, -70))  # the latest paid month is empty either way
+
+    def test_deposits_to_any_goal_count_toward_the_monthly_target(self):
+        user = User.objects.create_user('saver', 's@example.com', 'pw')
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        trip, car = [SavingsGoal.objects.create(user=user, name=name, target_amount=1000, target_date=date.today() + timedelta(days=90))
+                     for name in ('Trip', 'Car')]
+        Contribution.objects.create(savings_goal=trip, amount=100)
+        Contribution.objects.create(savings_goal=car, amount=50)
+        Contribution.objects.create(savings_goal=car, amount=30, transaction_type='withdrawal')
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.context['monthly_target_left'], 40)
+        self.assertContains(response, '78% of the monthly target deposited')
+        Contribution.objects.create(savings_goal=car, amount=45)
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'reached')
+        self.assertContains(response, '100% of the monthly target deposited')

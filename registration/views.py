@@ -21,6 +21,8 @@ from expenses.summary import month_summary
 
 # shortcut: one payday for every user (this salary lands on the 25th–28th); make it a per-user setting if others use the app
 SALARY_DAY = 25
+# shortcut: one fixed target in OMR for every user and month; make it a per-user setting when it needs to change
+MONTHLY_SAVINGS_TARGET = 190
 
 
 def salary_month(moment):
@@ -84,6 +86,9 @@ def home(request):
     # Compare the latest salary that has arrived with the one before it
     latest = 0 if monthly[0]['month'] == salary_month(timezone.now()) else 1
 
+    # Deposits to any goal count; spending from a goal later doesn't undo the month's saving
+    deposited = monthly[latest]['deposited']
+
     overall_percentage = int(total_funded * 100 // total_target) if total_target > 0 else 0
 
     return render(request, 'home.html', {
@@ -99,6 +104,9 @@ def home(request):
         'latest': monthly[latest],
         'previous': monthly[latest + 1],
         'net_change': monthly[latest]['net'] - monthly[latest + 1]['net'],
+        'monthly_target': MONTHLY_SAVINGS_TARGET,
+        'monthly_target_left': max(MONTHLY_SAVINGS_TARGET - deposited, 0),
+        'monthly_target_percentage': min(int(deposited * 100 // MONTHLY_SAVINGS_TARGET), 100),
         'upcoming_goal': upcoming_goal,
         'also_overdue': also_overdue,
     })

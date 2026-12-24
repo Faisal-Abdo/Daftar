@@ -40,6 +40,12 @@
 
     <div class="card">
         <h2 class="card-title">{% trans "Saved each month" %}</h2>
+        {% with month=latest.month|date:"F" deposited=latest.deposited|money target=monthly_target|money left=monthly_target_left|money %}
+        <p class="sub">{% if monthly_target_left %}{% blocktrans %}{{ month }}: {{ deposited }} deposited of the {{ target }} monthly target, {{ left }} to go{% endblocktrans %}{% else %}{% blocktrans %}{{ month }}: {{ deposited }} deposited, monthly target of {{ target }} reached{% endblocktrans %}{% endif %}</p>
+        {% endwith %}
+        <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=monthly_target_percentage %}{{ percentage }}% of the monthly target deposited{% endblocktrans %}">
+            <div class="progress-fill" style="width: {{ monthly_target_percentage }}%;"></div>
+        </div>
         {% with month=latest.month|date:"F" last=previous.month|date:"F" amount=net_change|money %}
         <p class="sub{% if net_change < 0 %} negative{% elif net_change > 0 %} positive{% endif %}">{% if net_change > 0 %}{% blocktrans %}{{ month }}: {{ amount }} more than {{ last }}{% endblocktrans %}{% elif net_change < 0 %}{% blocktrans with amount=net_change|cut:"-"|money %}{{ month }}: {{ amount }} less than {{ last }}{% endblocktrans %}{% else %}{% blocktrans %}{{ month }}: the same as {{ last }}{% endblocktrans %}{% endif %}</p>
         <p class="sub">{% trans "Each month runs from payday on the 25th, so money moved before payday counts toward the month before" %}</p>

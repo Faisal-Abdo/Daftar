@@ -1687,6 +1687,21 @@ msgid "Saved each month"
 msgstr "المدخرات كل شهر"
 
 #: registration/templates/home.html
+#, python-format
+msgid "%(month)s: %(deposited)s deposited of the %(target)s monthly target, %(left)s to go"
+msgstr "%(month)s: أودعت %(deposited)s من الهدف الشهري %(target)s، والمتبقي %(left)s"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(month)s: %(deposited)s deposited, monthly target of %(target)s reached"
+msgstr "%(month)s: أودعت %(deposited)s وبلغت الهدف الشهري %(target)s"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(percentage)s%% of the monthly target deposited"
+msgstr "أودعت %(percentage)s%% من الهدف الشهري"
+
+#: registration/templates/home.html
 msgid "Net saved"
 msgstr "صافي المدخرات"
 
