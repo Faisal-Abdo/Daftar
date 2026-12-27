@@ -104,10 +104,17 @@ p { text-wrap: pretty; }
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--surface);
-    color: var(--text);
-    border-bottom: 1px solid var(--line);
+    background: var(--accent-dark);
+    color: #fff;
+    /* Everything inside the bar reads these, so it turns light on green */
+    --raised: rgba(255, 255, 255, .14);
+    --line-strong: rgba(255, 255, 255, .4);
+    --text: #fff;
+    --text-2: rgba(255, 255, 255, .85);
+    --muted: rgba(255, 255, 255, .85);
+    --accent: #fff;
 }
+.app-nav .brand:hover { color: #fff; }
 
 .app-nav-inner {
     max-width: 1120px;
