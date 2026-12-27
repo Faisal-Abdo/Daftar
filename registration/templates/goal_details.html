@@ -11,14 +11,12 @@
         <p>{{ goal.get_category_display }} · {% blocktrans with amount=goal.target_amount|money date=goal.target_date|date:"j M Y" %}{{ amount }} by {{ date }}{% endblocktrans %}</p>
     </div>
     <div class="page-actions">
-        {% if goal.completed_on or can_complete %}
         <form method="post" action="{% url 'toggle_goal_completed' goal.id %}">
             {% csrf_token %}
-            <button type="submit" class="btn{% if goal.completed_on %} btn-secondary{% endif %}">{% if goal.completed_on %}{% trans "Reopen goal" %}{% else %}{% trans "Mark as completed" %}{% endif %}</button>
+            <button type="submit" class="btn{% if not ready_to_complete %} btn-secondary{% endif %}">{% if goal.completed_on %}{% trans "Reopen goal" %}{% else %}{% trans "Mark as completed" %}{% endif %}</button>
         </form>
-        {% endif %}
         {% if not goal.completed_on %}
-        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn{% if can_complete %} btn-secondary{% endif %}">{% trans "Add money" %}</a>
+        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn{% if ready_to_complete %} btn-secondary{% endif %}">{% trans "Add money" %}</a>
         {% endif %}
         <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary">{% trans "Edit goal" %}</a>
     </div>

@@ -185,7 +185,7 @@ def manage_savings_goal(request, goal_id=None):
         form = SavingsGoalForm(instance=goal)
 
     # Fetch all goals for the logged-in user, applying any category filter / sort from the querystring
-    goals_qs = SavingsGoal.objects.filter(user=request.user)
+    goals_qs = SavingsGoal.objects.filter(user=request.user, completed_on=None)
 
     selected_category = request.GET.get('category', '')
     if selected_category:
@@ -208,6 +208,7 @@ def manage_savings_goal(request, goal_id=None):
         'form': form,
         'goal': goal,
         'goals': goals,
+        'accomplished': SavingsGoal.objects.filter(user=request.user, completed_on__isnull=False).order_by('-completed_on', '-id'),
         'category_choices': SavingsGoal.CATEGORY_CHOICES,
         'selected_category': selected_category,
         'sort_by': sort_by,
@@ -220,11 +221,9 @@ def toggle_goal_completed(request, goal_id):
         if goal.completed_on:
             goal.completed_on = None
             messages.success(request, _('%(goal)s is open again.') % {'goal': goal.name})
-        elif goal.reached_target():
+        else:
             goal.completed_on = timezone.localdate()
             messages.success(request, _('%(goal)s completed. Spending from it no longer lowers its progress.') % {'goal': goal.name})
-        else:
-            messages.info(request, _('%(goal)s has not reached its target yet.') % {'goal': goal.name})
         goal.save(update_fields=['completed_on'])
     return redirect('goal_details', goal.id)
 
@@ -414,7 +413,7 @@ def goal_details(request, goal_id):
         'total_contributed': total_contributed,
         'percentage': goal.percentage_of_target(total_contributed),
         'surplus': max(0, total_contributed - goal.target_amount),
-        'can_complete': not goal.completed_on and goal.reached_target(),
+        'ready_to_complete': not goal.completed_on and goal.reached_target(),
         'chart': chart,
     })
 

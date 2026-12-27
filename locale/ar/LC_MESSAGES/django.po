@@ -1029,6 +1029,19 @@ msgstr "حذف الأهداف المحددة"
 msgid "No goals match this filter"
 msgstr "لا توجد أهداف مطابقة"
 
+#: registration/templates/savings_goals.html
+msgid "No open goals"
+msgstr "لا توجد أهداف مفتوحة"
+
+#: registration/templates/savings_goals.html
+msgid "Accomplished goals"
+msgstr "الأهداف المنجزة"
+
+#: registration/templates/savings_goals.html
+#, python-format
+msgid "%(amount)s · Completed on %(date)s"
+msgstr "%(amount)s · أُنجز في %(date)s"
+
 #: registration/templates/start_saving.html:4 registration/templates/wishlist.html:79
 msgid "Start saving"
 msgstr "بدء الادخار"
@@ -1164,11 +1177,6 @@ msgstr "أُعيد فتح %(goal)s."
 #, python-format
 msgid "%(goal)s completed. Spending from it no longer lowers its progress."
 msgstr "تم إنجاز %(goal)s. لن ينقص الصرف منه من تقدمه بعد الآن."
-
-#: registration/views.py:175
-#, python-format
-msgid "%(goal)s has not reached its target yet."
-msgstr "لم يبلغ %(goal)s مبلغه المستهدف بعد."
 
 #: registration/views.py:189
 #, python-format

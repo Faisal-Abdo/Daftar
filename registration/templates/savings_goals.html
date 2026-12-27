@@ -67,15 +67,14 @@
                                 {% blocktrans with amount=goal.saved|money %}Saved {{ amount }}{% endblocktrans %}
                                 {% if goal.surplus %}· {% blocktrans with amount=goal.surplus|money %}{{ amount }} over target{% endblocktrans %}
                                 {% elif goal.remaining_amount %}· {% blocktrans with amount=goal.remaining_amount|money %}{{ amount }} to go{% endblocktrans %}{% endif %}
-                                · {% if goal.completed_on %}{% trans "Completed" %}
-                                {% elif goal.progress_percentage >= 100 %}{% trans "Funded" %}
+                                · {% if goal.progress_percentage >= 100 %}{% trans "Funded" %}
                                 {% elif goal.days_left >= 0 %}{% blocktrans count count=goal.days_left %}{{ count }} day left{% plural %}{{ count }} days left{% endblocktrans %}
                                 {% else %}<span class="negative">{% blocktrans count count=goal.days_overdue %}{{ count }} day overdue{% plural %}{{ count }} days overdue{% endblocktrans %}</span>{% endif %}
                             </div>
                         </div>
                     </div>
                     <div class="row-actions">
-                        {% if not goal.completed_on %}<a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Add money to {{ name }}{% endblocktrans %}">{% trans "Add money" %}</a>{% endif %}
+                        <a href="{% url 'contribute' %}?goal={{ goal.id }}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Add money to {{ name }}{% endblocktrans %}">{% trans "Add money" %}</a>
                         <a href="{% url 'manage_savings_goal' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Edit {{ name }}{% endblocktrans %}">{% trans "Edit" %}</a>
                         <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
                     </div>
@@ -87,12 +86,41 @@
                 <button type="submit" class="btn btn-danger">{% trans "Delete selected goals" %}</button>
             </div>
         {% else %}
-            <div class="empty-state">{% if selected_category %}{% trans "No goals match this filter" %}{% else %}{% trans "No savings goals yet" %}{% endif %}</div>
+            <div class="empty-state">{% if selected_category %}{% trans "No goals match this filter" %}{% elif accomplished %}{% trans "No open goals" %}{% else %}{% trans "No savings goals yet" %}{% endif %}</div>
         {% endif %}
     </form>
 </div>
 
-{% if goals %}
+{% if accomplished %}
+<div class="card">
+    <h2 class="card-title">{% trans "Accomplished goals" %}</h2>
+    <form method="post" action="{% url 'delete_goals' %}">
+        {% csrf_token %}
+        <ul class="rows">
+            {% for goal in accomplished %}
+            <li class="row">
+                <div class="row-main">
+                    <label class="check"><input type="checkbox" name="goals_to_delete" value="{{ goal.id }}" aria-label="{% blocktrans with name=goal.name %}Select {{ name }}{% endblocktrans %}"></label>
+                    <div class="row-detail">
+                        <div class="row-name"><bdi>{{ goal.name }}</bdi><span class="meta">{{ goal.get_category_display }}</span></div>
+                        <div class="meta">{% blocktrans with amount=goal.target_amount|money date=goal.completed_on|date:"j M Y" %}{{ amount }} · Completed on {{ date }}{% endblocktrans %}</div>
+                    </div>
+                </div>
+                <div class="row-actions">
+                    <a href="{% url 'goal_details' goal.id %}" class="btn btn-secondary btn-sm" aria-label="{% blocktrans with name=goal.name %}Details of {{ name }}{% endblocktrans %}">{% trans "Details" %}</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="rows-footer">
+            <p class="help">{% trans "Deleting a goal also deletes its transaction history." %}</p>
+            <button type="submit" class="btn btn-danger">{% trans "Delete selected goals" %}</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% if goals or accomplished %}
 <div class="page-actions">
     <a href="{% url 'contribute' %}" class="btn btn-secondary">{% trans "Add a transaction" %}</a>
 </div>

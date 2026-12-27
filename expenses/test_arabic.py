@@ -55,6 +55,8 @@ class ArabicTests(TestCase):
         late = SavingsGoal.objects.create(user=self.user, name='سيارة', category='vehicle', target_amount=100,
                                           target_date=self.today - timedelta(days=5))
         Contribution.objects.create(savings_goal=late, amount=40)
+        SavingsGoal.objects.create(user=self.user, name='إطارات', category='vehicle', target_amount=220,
+                                   target_date=self.today, completed_on=self.today)
         self.item = WishlistItem.objects.create(user=self.user, name='كاميرا', estimated_cost=500, link='https://example.com')
         WishlistItem.objects.create(user=self.user, name='مكتب', is_achieved=True)
         Budget.objects.create(user=self.user, category='food', limit=10)

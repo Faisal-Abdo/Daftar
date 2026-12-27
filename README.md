@@ -21,7 +21,7 @@ Daftar is a Django app that tracks spending, debts and savings goals in Omani ri
 **Savings**
 - Set goals with a target amount and date, and log deposits and withdrawals.
 - Each goal has a balance chart and a progress bar with notches at 25, 50 and 75%.
-- Mark a goal as completed once it has reached its target, so spending from it no longer lowers its progress.
+- Mark a goal as completed at any time, even if you paid for it another way. Spending from it no longer lowers its progress, and it moves to the accomplished goals at the bottom of the Goals page.
 - Keep a wishlist, and turn an item into a savings goal with a suggested target date.
 
 **Dashboard, accounts and display**

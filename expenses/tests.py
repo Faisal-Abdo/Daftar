@@ -168,7 +168,7 @@ class CompletedGoalTests(ExpenseTestCase):
         goal.save()
         response = self.post(amount='900', goal=goal)
         self.assertContains(self.client.get(response.url), 'Finished with Trip?')
-        self.toggle(goal)  # allowed after the spending, because it did reach its target
+        self.toggle(goal)
         goal.refresh_from_db()
         self.assertEqual(goal.completed_on, self.today)
         self.assertEqual(goal.percentage_of_target(goal.get_total_contributed()), 100)
@@ -178,20 +178,28 @@ class CompletedGoalTests(ExpenseTestCase):
         self.assertEqual((home['overall_percentage'], home['goal_count']), (10, 1))  # only the open goal
         self.assertEqual(home['upcoming_goal']['goal'], other)
         self.assertEqual(home['also_overdue'], [])
-        row = next(g for g in self.client.get(reverse('manage_savings_goal')).context['goals'] if g == goal)
-        self.assertEqual((row.progress_percentage, row.remaining_amount), (100, 0))
+        row = next(gp for gp in home['goal_progress'] if gp['goal'] == goal)
+        self.assertEqual((row['percentage'], row['remaining']), (100, 0))
 
         self.toggle(goal)  # reopen
         goal.refresh_from_db()
         self.assertIsNone(goal.completed_on)
         self.assertEqual(goal.percentage_of_target(goal.get_total_contributed()), 10)
 
-    def test_only_a_goal_that_reached_its_target_can_be_completed(self):
-        goal = self.goal(saved=999)
-        self.assertNotContains(self.client.get(reverse('goal_details', args=[goal.id])), 'Mark as completed')
-        self.assertContains(self.toggle(goal), 'has not reached its target')
+    def test_a_goal_paid_for_another_way_can_be_completed_and_is_listed_as_accomplished(self):
+        goal, still_open = self.goal(saved=100), self.goal(saved=50, name='Car')
+        self.assertContains(self.client.get(reverse('goal_details', args=[goal.id])), 'Mark as completed')
+        self.toggle(goal)
         goal.refresh_from_db()
-        self.assertIsNone(goal.completed_on)
+        self.assertEqual(goal.completed_on, self.today)
+        # A category filter narrows the open goals only
+        for query, open_goals in (('', [still_open]), ('?category=education', [])):
+            response = self.client.get(reverse('manage_savings_goal') + query)
+            self.assertEqual(response.context['goals'], open_goals)
+            self.assertEqual(list(response.context['accomplished']), [goal])
+            self.assertContains(response, 'Accomplished goals')
+        self.toggle(goal)
+        self.assertNotContains(self.client.get(reverse('manage_savings_goal')), 'Accomplished goals')
 
     def test_only_the_owner_can_complete_it(self):
         goal = self.goal(saved=1000)
