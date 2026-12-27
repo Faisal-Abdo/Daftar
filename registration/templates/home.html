@@ -40,10 +40,14 @@
 
     <div class="card">
         <h2 class="card-title">{% trans "Saved each month" %}</h2>
-        {% with month=latest.month|date:"F" deposited=latest.deposited|money target=monthly_target|money left=monthly_target_left|money %}
-        <p class="sub">{% if monthly_target_left %}{% blocktrans %}{{ month }}: {{ deposited }} deposited of the {{ target }} monthly target, {{ left }} to go{% endblocktrans %}{% else %}{% blocktrans %}{{ month }}: {{ deposited }} deposited, monthly target of {{ target }} reached{% endblocktrans %}{% endif %}</p>
+        {% with month=latest.month|date:"F" deposited=latest.deposited|money target=monthly_target|money %}
+        {% if monthly_target_left %}
+        <div class="label negative">{% blocktrans %}Below target in {{ month }}{% endblocktrans %}</div>
+        <div class="figure num negative"><bdi dir="ltr"><span class="unit negative">{% rial %}</span>{{ monthly_target_left|floatformat:"2g" }}</bdi><span class="unit unit-after negative">{% trans "short" %}</span></div>
+        <p class="sub">{% blocktrans %}{{ deposited }} deposited of the {{ target }} monthly target{% endblocktrans %}</p>
+        {% else %}<p class="sub">{% blocktrans %}{{ month }}: {{ deposited }} deposited, monthly target of {{ target }} reached{% endblocktrans %}</p>{% endif %}
         {% endwith %}
-        <div class="progress-track" role="img" aria-label="{% blocktrans with percentage=monthly_target_percentage %}{{ percentage }}% of the monthly target deposited{% endblocktrans %}">
+        <div class="progress-track{% if monthly_target_left %} short{% endif %}" role="img" aria-label="{% blocktrans with percentage=monthly_target_percentage %}{{ percentage }}% of the monthly target deposited{% endblocktrans %}">
             <div class="progress-fill" style="width: {{ monthly_target_percentage }}%;"></div>
         </div>
         {% with month=latest.month|date:"F" last=previous.month|date:"F" amount=net_change|money %}

@@ -100,6 +100,11 @@ class ArabicTests(TestCase):
         for url in urls:
             self.assert_arabic(self.client.get(url), url)
 
+    def test_below_monthly_target_warning(self):
+        self.login()
+        Contribution.objects.all().delete()
+        self.assert_arabic(self.client.get(reverse('home')), 'below target')
+
     def test_messages_errors_and_confirmations(self):
         self.login()
         save = self.client.post(reverse('contribute'), {

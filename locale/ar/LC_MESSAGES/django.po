@@ -1692,8 +1692,17 @@ msgstr "المدخرات كل شهر"
 
 #: registration/templates/home.html
 #, python-format
-msgid "%(month)s: %(deposited)s deposited of the %(target)s monthly target, %(left)s to go"
-msgstr "%(month)s: أودعت %(deposited)s من الهدف الشهري %(target)s، والمتبقي %(left)s"
+msgid "Below target in %(month)s"
+msgstr "لم تبلغ هدف %(month)s"
+
+#: registration/templates/home.html
+msgid "short"
+msgstr "نقص"
+
+#: registration/templates/home.html
+#, python-format
+msgid "%(deposited)s deposited of the %(target)s monthly target"
+msgstr "أودعت %(deposited)s من الهدف الشهري %(target)s"
 
 #: registration/templates/home.html
 #, python-format
