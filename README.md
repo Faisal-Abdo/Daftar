@@ -22,6 +22,7 @@ Daftar is a Django app that tracks spending, debts and savings goals in Omani ri
 - Set goals with a target amount and date, and log deposits and withdrawals.
 - Each goal has a balance chart and a progress bar with notches at 25, 50 and 75%.
 - Mark a goal as completed at any time, even if you paid for it another way. Spending from it no longer lowers its progress, and it moves to the accomplished goals at the bottom of the Goals page.
+- Set your payday and a monthly saving target. The dashboard groups savings by salary month and warns you when a month is below target.
 - Keep a wishlist, and turn an item into a savings goal with a suggested target date.
 
 **Dashboard, accounts and display**
@@ -55,7 +56,7 @@ On a phone:
 
 ## Getting started
 
-You need Python 3.10 or newer and Git.
+You need Python 3.10 or newer and Git. On Ubuntu or Debian, first run `sudo apt install python3-venv`.
 
 1. Clone the repository and open it:
    ```
@@ -64,7 +65,7 @@ You need Python 3.10 or newer and Git.
    ```
 2. Create and activate a virtual environment:
    ```
-   python -m venv venv
+   python3 -m venv venv            # on Windows: python -m venv venv
    source venv/bin/activate        # on Windows: .\venv\Scripts\activate
    ```
 3. Install the dependencies:
@@ -75,7 +76,7 @@ You need Python 3.10 or newer and Git.
    ```
    python -c "import secrets; open('.env', 'w').write('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(50) + '\n')"
    ```
-5. Create the database:
+5. Create your own empty database, a `db.sqlite3` file that Git ignores:
    ```
    python manage.py migrate
    ```
@@ -118,6 +119,10 @@ django-admin compilemessages
 | `debts/` | Debts and their payments |
 | `locale/` | Arabic translations |
 | `savings_app/` | Project settings and URLs |
+
+## License
+
+Daftar is released under the [MIT License](LICENSE).
 
 ## Contact
 
