@@ -4,17 +4,79 @@
             <h2>{% trans "Track what you spend and save, in rial" %}</h2>
             <div class="auth-preview">
                 <div class="preview-heading">{% trans "Example goals" %} <span>{% rial %}</span></div>
-                <div>
-                    <div class="preview-line"><span>{% trans "Japan trip" %}</span><bdi class="num" dir="ltr">1,250.00 / 1,800.00</bdi></div>
+                <div data-deposits="250 650 900 1250">
+                    <div class="preview-line"><span>{% trans "Japan trip" %}</span><bdi class="num" dir="ltr"><span class="preview-saved">1,250.00</span> / 1,800.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 69%;"></div></div>
                 </div>
-                <div>
-                    <div class="preview-line"><span>{% trans "Emergency fund" %}</span><bdi class="num" dir="ltr">900.00 / 3,000.00</bdi></div>
+                <div data-deposits="300 600 900">
+                    <div class="preview-line"><span>{% trans "Emergency fund" %}</span><bdi class="num" dir="ltr"><span class="preview-saved">900.00</span> / 3,000.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 30%;"></div></div>
                 </div>
-                <div>
-                    <div class="preview-line"><span>{% trans "New laptop" %}</span><bdi class="num" dir="ltr">650.00 / 650.00</bdi></div>
+                <div data-deposits="200 400 650">
+                    <div class="preview-line"><span>{% trans "New laptop" %}{% if animate %} <svg class="preview-tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" pathLength="1"/></svg>{% endif %}</span><bdi class="num" dir="ltr"><span class="preview-saved">650.00</span> / 650.00</bdi></div>
                     <div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div>
                 </div>
             </div>
         </div>
+        {% if animate and request.method == 'GET' %}
+        <script>
+        // The example goals fill one deposit at a time, once. Without this script they simply show as saved.
+        (function () {
+            var STEP = 420, PAUSE = 160, STAGGER = 180;
+            var preview = document.querySelector('.auth-preview');
+            var tick = preview.querySelector('.preview-tick path');
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                preview.querySelectorAll('.progress-fill').forEach(function (fill) {
+                    fill.animate({opacity: [0, 1]}, {duration: 500, easing: 'ease-out'});
+                });
+                return;
+            }
+            var goals = Array.from(preview.querySelectorAll('[data-deposits]'), function (row, i) {
+                var plus = document.createElement('bdi');
+                plus.className = 'preview-plus num';
+                plus.dir = 'ltr';
+                plus.setAttribute('aria-hidden', 'true');
+                row.querySelector('.num').before(plus);
+                return {saved: row.querySelector('.preview-saved'), fill: row.querySelector('.progress-fill'),
+                        plus: plus, totals: row.dataset.deposits.split(' ').map(Number), start: i * STAGGER, made: 0};
+            });
+            function money(value) { return value.toLocaleString('en-US', {minimumFractionDigits: 2}); }
+            function show(goal, value) {
+                goal.saved.textContent = money(Math.round(value));
+                goal.fill.style.transform = 'scaleX(' + value / goal.totals[goal.totals.length - 1] + ')';
+            }
+            function draw(goal, elapsed) {
+                var at = Math.max(0, elapsed - goal.start), i = Math.floor(at / (STEP + PAUSE)), last = goal.totals.length;
+                if (i >= last) { show(goal, goal.totals[last - 1]); return true; }
+                var before = i ? goal.totals[i - 1] : 0, part = Math.min(1, (at - i * (STEP + PAUSE)) / STEP);
+                if (elapsed >= goal.start && goal.made === i) {
+                    goal.made++;
+                    goal.plus.textContent = '+' + money(goal.totals[i] - before);
+                    goal.plus.animate({opacity: [0, 1, 1, 0], transform: ['translateY(6px)', 'none', 'none', 'none'], offset: [0, .2, .8, 1]},
+                                      {duration: STEP + PAUSE});
+                }
+                show(goal, before + (goal.totals[i] - before) * (1 - Math.pow(1 - part, 4)));
+                return false;
+            }
+            goals.forEach(function (goal) { show(goal, 0); });
+            tick.style.strokeDashoffset = 1;
+            // On a phone the example sits below the form, so wait until it is on screen.
+            // The form comes later in the page, so only look once everything is in place.
+            var watcher = new IntersectionObserver(function (entries, observer) {
+                if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+                observer.disconnect();
+                var begun;
+                requestAnimationFrame(function frame(now) {
+                    begun = begun || now + 350;
+                    var done = goals.map(function (goal) { return draw(goal, now - begun); });
+                    if (done[2] && tick.style.strokeDashoffset) {
+                        tick.style.strokeDashoffset = '';
+                        tick.animate({strokeDashoffset: [1, 0]}, {duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)'});
+                    }
+                    if (done.includes(false)) requestAnimationFrame(frame);
+                });
+            }, {threshold: .5});
+            document.addEventListener('DOMContentLoaded', function () { watcher.observe(preview); });
+        })();
+        </script>
+        {% endif %}
