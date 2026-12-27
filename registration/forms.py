@@ -9,7 +9,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.forms import ModelForm
 from django.utils.translation import gettext_lazy as _
 
-from .models import SavingsGoal, Contribution, WishlistItem
+from .models import SavingsGoal, Contribution, Preferences, WishlistItem
 
 def money_field(label, error=_('Enter an amount above 0'), **kwargs):
     return forms.DecimalField(
@@ -31,6 +31,18 @@ class CreateUserForm(UserCreationForm):
     class Meta:
         model = User
         fields = ['username', 'email', 'password1', 'password2']
+
+
+class PreferencesForm(forms.ModelForm):
+    monthly_target = money_field(
+        _('Monthly saving target (OMR, optional)'), error=_('Enter a target above 0, or leave it empty'), required=False,
+        help_text=_('Deposits to any goal count. Leave it empty for no target'))
+
+    class Meta:
+        model = Preferences
+        fields = ['salary_day', 'monthly_target']
+        labels = {'salary_day': _('Payday')}
+        help_texts = {'salary_day': _('Day of the month, 1 to 28. Choose 1 for calendar months')}
 
 
 class SavingsGoalForm(forms.ModelForm):

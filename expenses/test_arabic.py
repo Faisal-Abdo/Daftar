@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from registration.models import Contribution, SavingsGoal, WishlistItem
+from registration.models import Contribution, Preferences, SavingsGoal, WishlistItem
 
 from debts.models import Debt, Payment
 
@@ -88,7 +88,7 @@ class ArabicTests(TestCase):
 
     def test_signed_in_pages(self):
         self.login()
-        urls = [reverse(n) for n in ('home', 'manage_savings_goal', 'manage_wishlist', 'contribute', 'debts', 'add_debt',
+        urls = [reverse(n) for n in ('home', 'preferences', 'manage_savings_goal', 'manage_wishlist', 'contribute', 'debts', 'add_debt',
                                      'expenses', 'add_expense', 'budgets')]
         urls += [reverse('goal_details', args=[self.goal.id]), reverse('manage_savings_goal', args=[self.goal.id]),
                  reverse('edit_transaction', args=[self.deposit.id]), reverse('delete_transaction', args=[self.deposit.id]),
@@ -103,7 +103,10 @@ class ArabicTests(TestCase):
     def test_below_monthly_target_warning(self):
         self.login()
         Contribution.objects.all().delete()
+        Preferences.objects.create(user=self.user, salary_day=25, monthly_target=190)
         self.assert_arabic(self.client.get(reverse('home')), 'below target')
+        self.assert_arabic(self.client.post(reverse('preferences'), {'salary_day': 40, 'monthly_target': 0}), 'settings errors')
+        self.assert_arabic(self.client.post(reverse('preferences'), {'salary_day': 5}, follow=True), 'settings saved')
 
     def test_messages_errors_and_confirmations(self):
         self.login()

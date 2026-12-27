@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.db import models
 from django.db.models import Sum, Case, When, F
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 # My models/database are here.
@@ -64,6 +64,22 @@ class SavingsGoal(models.Model):
         )['total']
         # SQLite sums as floats; round so 0.10 + 0.20 - 0.30 is exactly zero
         return round(result, 2) if result else 0
+
+class Preferences(models.Model):
+    """A user's own payday and monthly saving target. No row means the defaults."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='preferences')
+    # Up to 28, so the day exists in every month; 1 means plain calendar months
+    salary_day = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(28)])
+    monthly_target = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                         validators=[MinValueValidator(Decimal('0.01'))])
+
+    @classmethod
+    def of(cls, user):
+        return cls.objects.filter(user=user).first() or cls(user=user)
+
+    def __str__(self):
+        return f'Preferences of {self.user}'
+
 
 # Model to represent a contribution to (or withdrawal from) a savings goal
 class Contribution(models.Model):

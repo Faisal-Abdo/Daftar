@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Contribution, SavingsGoal, WishlistItem
+from .models import Contribution, Preferences, SavingsGoal, WishlistItem
 
 
 class GoalOwnershipTests(TestCase):
@@ -341,13 +341,15 @@ class MonthlySavingsTests(TestCase):
     def test_money_before_payday_counts_toward_the_month_before(self):
         from .views import salary_month
         at = lambda *d: timezone.make_aware(datetime(*d, 12))
-        self.assertEqual(salary_month(at(2026, 12, 24)), date(2026, 11, 1))
-        self.assertEqual(salary_month(at(2026, 12, 25)), date(2026, 12, 1))
-        self.assertEqual(salary_month(at(2026, 1, 3)), date(2025, 12, 1))
+        self.assertEqual(salary_month(at(2026, 12, 24), 25), date(2026, 11, 1))
+        self.assertEqual(salary_month(at(2026, 12, 25), 25), date(2026, 12, 1))
+        self.assertEqual(salary_month(at(2026, 1, 3), 25), date(2025, 12, 1))
+        self.assertEqual(salary_month(at(2026, 1, 3), 1), date(2026, 1, 1))  # payday on the 1st is the calendar month
 
     def test_dashboard_compares_the_latest_salary_month_with_the_one_before(self):
         user = User.objects.create_user('saver', 's@example.com', 'pw')
         self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        Preferences.objects.create(user=user, salary_day=25)
         goal = SavingsGoal.objects.create(user=user, name='Trip', target_amount=1000, target_date=date.today() + timedelta(days=90))
         first = date.today().replace(day=1)
         two_ago = ((first - timedelta(days=1)).replace(day=1) - timedelta(days=1)).replace(day=1)
@@ -365,6 +367,7 @@ class MonthlySavingsTests(TestCase):
     def test_deposits_to_any_goal_count_toward_the_monthly_target(self):
         user = User.objects.create_user('saver', 's@example.com', 'pw')
         self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        Preferences.objects.create(user=user, monthly_target=190)
         trip, car = [SavingsGoal.objects.create(user=user, name=name, target_amount=1000, target_date=date.today() + timedelta(days=90))
                      for name in ('Trip', 'Car')]
         Contribution.objects.create(savings_goal=trip, amount=100)
@@ -379,3 +382,23 @@ class MonthlySavingsTests(TestCase):
         self.assertContains(response, 'reached')
         self.assertNotContains(response, 'Below target in')
         self.assertContains(response, '100% of the monthly target deposited')
+
+    def test_each_user_sets_their_own_payday_and_target(self):
+        user, other = [User.objects.create_user(name, f'{name}@example.com', 'pw') for name in ('saver', 'other')]
+        for u in (user, other):
+            SavingsGoal.objects.create(user=u, name='Trip', target_amount=1000, target_date=date.today() + timedelta(days=90))
+        self.client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        self.assertContains(self.client.get(reverse('home')), 'Set a monthly saving target')  # nothing is imposed on a new account
+        for bad in ({'salary_day': 29, 'monthly_target': 50}, {'salary_day': 0}, {'salary_day': 5, 'monthly_target': 0}):
+            self.assertEqual(self.client.post(reverse('preferences'), bad).status_code, 200)
+        self.assertFalse(Preferences.objects.exists())
+        self.client.post(reverse('preferences'), {'salary_day': 5, 'monthly_target': '75'})
+        self.client.post(reverse('preferences'), {'salary_day': 10, 'monthly_target': '80'})  # saving again updates it
+        home = self.client.get(reverse('home'))
+        self.assertEqual((home.context['salary_day'], home.context['monthly_target_left']), (10, 80))
+        self.assertContains(home, 'payday on day 10')
+        self.client.post(reverse('preferences'), {'salary_day': 10, 'monthly_target': ''})
+        self.assertNotContains(self.client.get(reverse('home')), 'Below target in')
+        self.assertEqual(Preferences.objects.get().user, user)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('preferences')).status_code, 302)

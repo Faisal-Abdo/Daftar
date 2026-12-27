@@ -12,24 +12,19 @@ from django.contrib.auth.decorators import login_required
 from django.db.transaction import atomic
 from django.views.decorators.http import require_POST
 from django.contrib.auth import authenticate, login, logout
-from .models import SavingsGoal, Contribution, WishlistItem
-from .forms import SavingsGoalForm, ContributionForm, WishlistItemForm, StartSavingForm
+from .models import SavingsGoal, Contribution, Preferences, WishlistItem
+from .forms import SavingsGoalForm, PreferencesForm, ContributionForm, WishlistItemForm, StartSavingForm
 from datetime import date, timedelta
 
 from debts.summary import debt_summary
 from expenses.summary import month_summary
 
-# shortcut: one payday for every user (this salary lands on the 25th–28th); make it a per-user setting if others use the app
-SALARY_DAY = 25
-# shortcut: one fixed target in OMR for every user and month; make it a per-user setting when it needs to change
-MONTHLY_SAVINGS_TARGET = 190
 
-
-def salary_month(moment):
+def salary_month(moment, salary_day):
     """First day of the salary month a transaction belongs to: money before payday still comes from last month's salary."""
     day = timezone.localtime(moment).date()
     start = day.replace(day=1)
-    return start if day.day >= SALARY_DAY else (start - timedelta(days=1)).replace(day=1)
+    return start if day.day >= salary_day else (start - timedelta(days=1)).replace(day=1)
 
 
 # Create your views here.
@@ -72,10 +67,11 @@ def home(request):
     upcoming_goal = (ahead or overdue or [None])[0]
     also_overdue = overdue if ahead else []
 
+    preferences = Preferences.of(request.user)
     # Deposits and withdrawals per salary month, newest first, for the last six months
     by_month = {}
     for c in Contribution.objects.filter(savings_goal__user=request.user):
-        row = by_month.setdefault(salary_month(c.date), {'deposited': 0, 'withdrawn': 0})
+        row = by_month.setdefault(salary_month(c.date, preferences.salary_day), {'deposited': 0, 'withdrawn': 0})
         row['withdrawn' if c.transaction_type == Contribution.WITHDRAWAL else 'deposited'] += c.amount
     monthly = []
     month = today.replace(day=1)
@@ -84,10 +80,11 @@ def home(request):
         monthly.append({'month': month, **row, 'net': row['deposited'] - row['withdrawn']})
         month = (month - timedelta(days=1)).replace(day=1)
     # Compare the latest salary that has arrived with the one before it
-    latest = 0 if monthly[0]['month'] == salary_month(timezone.now()) else 1
+    latest = 0 if monthly[0]['month'] == salary_month(timezone.now(), preferences.salary_day) else 1
 
     # Deposits to any goal count; spending from a goal later doesn't undo the month's saving
     deposited = monthly[latest]['deposited']
+    target = preferences.monthly_target
 
     overall_percentage = int(total_funded * 100 // total_target) if total_target > 0 else 0
 
@@ -104,9 +101,10 @@ def home(request):
         'latest': monthly[latest],
         'previous': monthly[latest + 1],
         'net_change': monthly[latest]['net'] - monthly[latest + 1]['net'],
-        'monthly_target': MONTHLY_SAVINGS_TARGET,
-        'monthly_target_left': max(MONTHLY_SAVINGS_TARGET - deposited, 0),
-        'monthly_target_percentage': min(int(deposited * 100 // MONTHLY_SAVINGS_TARGET), 100),
+        'salary_day': preferences.salary_day,
+        'monthly_target': target,
+        'monthly_target_left': max(target - deposited, 0) if target else 0,
+        'monthly_target_percentage': min(int(deposited * 100 // target), 100) if target else 0,
         'upcoming_goal': upcoming_goal,
         'also_overdue': also_overdue,
     })
@@ -137,6 +135,16 @@ def login_view(request):
         else:
             messages.error(request, _('Invalid email or password'))
     return render(request, 'authentication/login.html', {'email': request.POST.get('email', '')})
+
+@login_required(login_url='login')
+def edit_preferences(request):
+    with atomic():
+        form = PreferencesForm(request.POST or None, instance=Preferences.of(request.user))
+        saved = form.save() if form.is_valid() else None
+    if saved:
+        messages.success(request, _('Settings saved.'))
+        return redirect('home')
+    return render(request, 'preferences.html', {'form': form})
 
 @require_POST
 def logoutUser(request):

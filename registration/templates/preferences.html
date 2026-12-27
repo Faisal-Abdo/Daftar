@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Settings" %} · {% trans "Daftar" %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% trans "Settings" %}</h1>
+    <p>{% trans "Your payday and how much you want to save each month" %}</p>
+</div>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+        {% include '_form_fields.html' %}
+        <button type="submit" class="btn">{% trans "Save settings" %}</button>
+        <a href="{% url 'home' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</div>
+{% endblock %}

@@ -787,10 +787,6 @@ msgstr "تعليم كمنجز"
 msgid "Edit goal"
 msgstr "تعديل الهدف"
 
-#: registration/templates/goal_details.html:28
-msgid "Net saved"
-msgstr "صافي المدخر"
-
 #: registration/templates/goal_details.html:30 registration/templates/home.html:63
 #: registration/templates/progress.html:19
 #, python-format
@@ -1734,8 +1730,9 @@ msgid "%(month)s: the same as %(last)s"
 msgstr "%(month)s: مثل %(last)s"
 
 #: registration/templates/home.html
-msgid "Each month runs from payday on the 25th, so money moved before payday counts toward the month before"
-msgstr "يبدأ كل شهر من يوم الراتب في 25، لذا تُحسب الأموال المنقولة قبل يوم الراتب ضمن الشهر السابق"
+#, python-format
+msgid "Each month runs from payday on day %(salary_day)s, so money moved before payday counts toward the month before"
+msgstr "يبدأ كل شهر من يوم الراتب في %(salary_day)s، لذا تُحسب الأموال المنقولة قبل يوم الراتب ضمن الشهر السابق"
 
 #: registration/templates/_debt_card.html
 msgid "Show"
@@ -1744,3 +1741,43 @@ msgstr "إظهار"
 #: registration/templates/_debt_card.html
 msgid "Hide"
 msgstr "إخفاء"
+
+#: registration/templates/preferences.html
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: registration/templates/preferences.html
+msgid "Your payday and how much you want to save each month"
+msgstr "يوم راتبك والمبلغ الذي تريد ادخاره كل شهر"
+
+#: registration/templates/preferences.html
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+#: registration/templates/home.html
+msgid "Set a monthly saving target"
+msgstr "حدد هدف ادخار شهري"
+
+#: registration/views.py
+msgid "Settings saved."
+msgstr "حُفظت الإعدادات."
+
+#: registration/forms.py
+msgid "Payday"
+msgstr "يوم الراتب"
+
+#: registration/forms.py
+msgid "Day of the month, 1 to 28. Choose 1 for calendar months"
+msgstr "يوم من الشهر، من 1 إلى 28. اختر 1 لاتباع الشهر الميلادي"
+
+#: registration/forms.py
+msgid "Monthly saving target (OMR, optional)"
+msgstr "هدف الادخار الشهري (OMR، اختياري)"
+
+#: registration/forms.py
+msgid "Enter a target above 0, or leave it empty"
+msgstr "أدخل هدفًا أكبر من 0 أو اتركه فارغًا"
+
+#: registration/forms.py
+msgid "Deposits to any goal count. Leave it empty for no target"
+msgstr "تُحسب الإيداعات في أي هدف. اتركه فارغًا إن لم ترد هدفًا"
