@@ -499,8 +499,8 @@ msgid "Edit %(type)s of %(amount)s Omani rials on %(date)s"
 msgstr "تعديل %(type)s بمبلغ %(amount)s ريال عماني في %(date)s"
 
 #: registration/templates/_rights.html:1
-msgid "Faisal Al Busaidi Product Line. All Rights Reserved."
-msgstr "منتجات فيصل البوسعيدي. جميع الحقوق محفوظة."
+msgid "Faisal Al Busaidi · MIT License"
+msgstr "فيصل البوسعيدي · رخصة إم آي تي"
 
 #: registration/templates/_spending_card.html:7
 #, python-format
