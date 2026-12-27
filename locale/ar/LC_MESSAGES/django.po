@@ -1243,10 +1243,6 @@ msgstr "سُحب %(amount)s OMR من %(goal)s."
 msgid "+%(amount)s OMR to %(goal)s."
 msgstr "أُضيف %(amount)s OMR إلى %(goal)s."
 
-#: registration/views.py:220
-msgid "Goal completed."
-msgstr "الهدف منجز."
-
 #: registration/views.py:221
 msgid "Fully funded."
 msgstr "اكتمل المبلغ."

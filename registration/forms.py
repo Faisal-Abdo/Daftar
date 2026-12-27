@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Q
 from django.template.defaultfilters import floatformat
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
@@ -69,8 +70,9 @@ class ContributionForm(forms.ModelForm):
         user = kwargs.pop('user', None)
         super(ContributionForm, self).__init__(*args, **kwargs)
         if user:
-            # Limit the savings goal choices to those belonging to the current user
-            self.fields['savings_goal'].queryset = SavingsGoal.objects.filter(user=user)
+            # Only the user's open goals, plus the one an edited transaction already belongs to
+            self.fields['savings_goal'].queryset = SavingsGoal.objects.filter(
+                Q(completed_on=None) | Q(pk=self.instance.savings_goal_id), user=user)
         goal_field = self.fields['savings_goal']
         goal_field.empty_label = _('Choose a goal')
         # The balance is on show while choosing, which matters most for withdrawals

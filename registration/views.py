@@ -269,8 +269,7 @@ def contribute(request):
             details = {'amount': floatformat(saved.amount, '2g'), 'goal': goal.name}
             moved = (_('−%(amount)s OMR from %(goal)s.') if saved.transaction_type == Contribution.WITHDRAWAL
                      else _('+%(amount)s OMR to %(goal)s.')) % details
-            status = (_('Goal completed.') if goal.completed_on
-                      else _('Fully funded.') if total >= goal.target_amount
+            status = (_('Fully funded.') if total >= goal.target_amount
                       else _('%(amount)s OMR to go.') % {'amount': floatformat(goal.target_amount - total, '2g')})
             messages.success(request, f'{moved} {status}')
             # Back to the same page, with the same goal still chosen
@@ -278,10 +277,10 @@ def contribute(request):
     else:
         form = ContributionForm(user=request.user, initial={'savings_goal': request.GET.get('goal')})
 
-    # Fetch all contributions and goals for the current user
+    # Fetch all contributions and open goals for the current user
     contributions = (Contribution.objects.filter(savings_goal__user=request.user)
                      .select_related('savings_goal').order_by('-date'))
-    goals = SavingsGoal.objects.filter(user=request.user)
+    goals = SavingsGoal.objects.filter(user=request.user, completed_on=None)
     total_count = contributions.count()
     show_all = 'all' in request.GET
     if not show_all:

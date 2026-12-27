@@ -31,7 +31,11 @@ class ExpenseForm(forms.ModelForm):
         self.instance.user = user
         self.fields['spent_on'].widget.attrs['max'] = timezone.localdate().isoformat()
         goal_field = self.fields['goal']
-        goal_field.queryset = SavingsGoal.objects.filter(user=user)
+        # A completed goal with nothing left in it can't pay for anything, unless it already paid for this expense
+        paid_by = self.instance.withdrawal.savings_goal_id if self.instance.withdrawal else None
+        spent = [goal.pk for goal in SavingsGoal.objects.filter(user=user, completed_on__isnull=False).exclude(pk=paid_by)
+                 if goal.get_total_contributed() <= 0]
+        goal_field.queryset = SavingsGoal.objects.filter(user=user).exclude(pk__in=spent)
         goal_field.label_from_instance = lambda goal: (
             _('%(name)s (%(amount)s Omani rials saved)')
             % {'name': goal.name, 'amount': floatformat(goal.get_total_contributed(), '2g')})

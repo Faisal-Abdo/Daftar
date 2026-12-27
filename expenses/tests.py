@@ -201,6 +201,34 @@ class CompletedGoalTests(ExpenseTestCase):
         self.toggle(goal)
         self.assertNotContains(self.client.get(reverse('manage_savings_goal')), 'Accomplished goals')
 
+    def test_completed_goals_are_not_offered_for_new_transactions(self):
+        done, still_open = self.goal(saved=100), self.goal(saved=50, name='Car')
+        self.toggle(done)
+        url = reverse('contribute')
+        self.assertEqual(list(self.client.get(url).context['form'].fields['savings_goal'].queryset), [still_open])
+        self.client.post(url, {'savings_goal': done.id, 'transaction_type': 'deposit', 'amount': '5'})
+        self.assertEqual(done.get_total_contributed(), 100)
+        # An entry already on the completed goal can still be corrected
+        entry = done.contributions.get()
+        self.client.post(reverse('edit_transaction', args=[entry.id]),
+                         {'savings_goal': done.id, 'transaction_type': 'deposit', 'amount': '90'})
+        self.assertEqual(done.get_total_contributed(), 90)
+        # With every goal completed there is nothing to choose, so the form gives way to a prompt
+        self.toggle(still_open)
+        response = self.client.get(url)
+        self.assertContains(response, 'Create a goal before recording')
+        self.assertContains(response, 'Your transactions')  # the history stays
+
+    def test_a_completed_goal_can_pay_for_an_expense_only_while_it_holds_money(self):
+        goal = self.goal(saved=100)
+        self.toggle(goal)
+        offered = lambda url: goal in self.client.get(url).context['form'].fields['goal'].queryset
+        self.assertTrue(offered(reverse('add_expense')))
+        self.post(amount='100', goal=goal)
+        self.assertFalse(offered(reverse('add_expense')))
+        # The expense it paid for can still be edited
+        self.assertTrue(offered(reverse('edit_expense', args=[Expense.objects.get().id])))
+
     def test_only_the_owner_can_complete_it(self):
         goal = self.goal(saved=1000)
         other = User.objects.create_user('other', 'other@example.com', 'pw')
